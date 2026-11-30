@@ -50,7 +50,7 @@ function BlockEditor({ block, index, count, onChange, onMove, onRemove }: {
             <button type="button" aria-pressed={!!run.italic} aria-label={name + " italic"} onClick={() => changeRun(i, { italic: !run.italic })}><em>I</em> Italic</button>
             {block.runs.length > 1 && <button type="button" aria-label={name + " remove"} onClick={() => onChange({ ...block, runs: block.runs.filter((_, j) => j !== i) })}>Remove part</button>}
           </div>
-          <label>{name}<textarea rows={3} maxLength={MAX_TEXT} value={run.text} onChange={event => changeRun(i, { text: event.target.value })} /></label>
+          <label>{name}<textarea aria-label={name} rows={3} maxLength={MAX_TEXT} value={run.text} onChange={event => changeRun(i, { text: event.target.value })} /></label>
           <label>Link for {name.toLowerCase()} (optional)<input type="text" inputMode="url" maxLength={2048} value={run.href ?? ""} aria-invalid={!!run.href && !safeBlogHref(run.href)} onChange={event => changeRun(i, { href: event.target.value || undefined })} placeholder="https://example.com" /></label>
           {!!run.href && !safeBlogHref(run.href) && <p className="studio-error">Use an http/https URL or an internal path.</p>}
         </div>;
@@ -124,7 +124,7 @@ export function BlogStudioWorkspace({ persistent = false }: { persistent?: boole
   const matches = drafts.filter(item => (item.title + " " + item.category + " " + item.tags).toLowerCase().includes(search.toLowerCase().trim()));
   return <section className="studio-workspace" aria-label="Article workspace">
     <div className="studio-banner"><div><p className="eyebrow">{persistent ? "Phase 3B / Private drafts" : "Phase 3A / Local workspace"}</p><h2>Administrator access confirmed</h2>
-      <p>{persistent ? "Saved drafts are private. Unsaved edits may be lost on reload or access recheck (including window focus). Wait for Saved before leaving. " + (publishing ? "Publication controls are available for saved text articles." : "Publishing is not enabled.")  : "Drafts are temporary and held in memory only. Reloading, leaving, or an access recheck (including window focus) can discard them. No saving or publishing yet."}</p></div>
+      <p>{persistent ? "Saved drafts are private. Switching tabs preserves unsaved edits after a successful access recheck. Save manually or enable Autosave. Reloading, closing the page or losing access can discard unsaved edits. " + (publishing ? "Publication controls are available for saved text articles." : "Publishing is not enabled.")  : "Drafts are temporary and held in memory only. Switching tabs preserves edits after a successful access recheck. Reloading, closing the page or losing access discards them. No saving or publishing yet."}</p></div>
       <span className="studio-state" role="status">{persistent ? (publicationLocked ? "Publication request pending" : store.busy ? "Saving or loading…" : dirty ? "Unsaved changes" : drafts.length ? "All drafts saved" : "No saved drafts") : (drafts.length ? "Unsaved local drafts" : "No local drafts")}</span>
     </div>
     <div className="studio-grid">

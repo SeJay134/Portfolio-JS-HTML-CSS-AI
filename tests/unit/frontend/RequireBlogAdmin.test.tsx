@@ -73,8 +73,9 @@ it("rechecks the same user after a new auth event rather than trusting a prior d
   await screen.findByText("Private studio");
   mocks.auth.mockReturnValue({status:"authenticated", user, authRevision:2, signOut:vi.fn()});
   view.rerender(studio());
-  expect(screen.queryByText("Private studio")).not.toBeInTheDocument();
+  expect(screen.getByText("Private studio")).not.toBeVisible();
   await screen.findByRole("alert");
+  expect(screen.queryByText("Private studio")).not.toBeInTheDocument();
 });
 it("rechecks authorization when a page is restored from browser cache", async () => {
   mocks.resolve.mockResolvedValueOnce(true);
@@ -83,4 +84,31 @@ it("rechecks authorization when a page is restored from browser cache", async ()
   await act(async () => { window.dispatchEvent(new PageTransitionEvent("pageshow", {persisted:true})); });
   await screen.findByRole("alert");
   expect(screen.queryByText("Private studio")).not.toBeInTheDocument();
+});
+
+it("keeps prior same-account workspace hidden during focus recheck and restores the same node on success", async () => {
+  mocks.resolve.mockResolvedValue(true);
+  render(studio());
+  const node = await screen.findByText("Private studio");
+  let finish!: (allowed: boolean) => void;
+  mocks.resolve.mockImplementationOnce(() => new Promise<boolean>(resolve => { finish = resolve; }));
+  await act(async () => { window.dispatchEvent(new Event("focus")); });
+  expect(node).not.toBeVisible();
+  expect(node.closest("[inert]")).not.toBeNull();
+  expect(screen.getByRole("status")).toHaveTextContent("Checking administrator access");
+  await act(async () => finish(true));
+  expect(screen.getByText("Private studio")).toBe(node);
+  expect(node).toBeVisible();
+});
+it("unmounts the previously authorized workspace immediately on account switch", async () => {
+  mocks.resolve.mockResolvedValueOnce(true);
+  const view = render(studio());
+  const old = await screen.findByText("Private studio");
+  let finish!: (allowed: boolean) => void;
+  mocks.resolve.mockImplementationOnce(() => new Promise<boolean>(resolve => { finish = resolve; }));
+  mocks.auth.mockReturnValue({status:"authenticated", user:{id:"other"}, authRevision:1, signOut:vi.fn()});
+  view.rerender(studio());
+  expect(old).not.toBeInTheDocument();
+  await act(async () => finish(true));
+  expect(await screen.findByText("Private studio")).not.toBe(old);
 });
