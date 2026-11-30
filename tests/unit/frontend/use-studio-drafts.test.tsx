@@ -65,12 +65,25 @@ it("autosaves after idle time and never repeats an unchanged revision", async ()
   const { result } = renderHook(() => useStudioDrafts(true));
   await waitFor(() => expect(result.current.loading).toBe(false));
   vi.useFakeTimers();
-  act(() => result.current.setDrafts([doc]));
+  act(() => { result.current.setAuto(true); result.current.setDrafts([doc]); });
   await act(async () => vi.advanceTimersByTimeAsync(AUTOSAVE_MS - 1));
   expect(mocks.save).not.toHaveBeenCalled();
   await act(async () => vi.advanceTimersByTimeAsync(1));
   expect(mocks.save).toHaveBeenCalledTimes(1);
   expect(result.current.dirty).toBe(false);
   await act(async () => vi.advanceTimersByTimeAsync(AUTOSAVE_MS * 2));
+  expect(mocks.save).toHaveBeenCalledTimes(1);
+});
+
+it("defaults to manual save and keeps edits without sending a write", async () => {
+  const { result } = renderHook(() => useStudioDrafts(true));
+  await waitFor(() => expect(result.current.loading).toBe(false));
+  vi.useFakeTimers();
+  expect(result.current.auto).toBe(false);
+  act(() => result.current.setDrafts([doc]));
+  await act(async () => vi.advanceTimersByTimeAsync(AUTOSAVE_MS * 2));
+  expect(mocks.save).not.toHaveBeenCalled();
+  expect(result.current.dirty).toBe(true);
+  await act(async () => result.current.save(doc, true));
   expect(mocks.save).toHaveBeenCalledTimes(1);
 });

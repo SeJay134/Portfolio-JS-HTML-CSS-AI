@@ -71,3 +71,21 @@ it("unmounts private workspace and discards draft after access loss", async () =
   expect(screen.queryByText("Private temporary text")).not.toBeInTheDocument();
   view.unmount();
 });
+
+it("keeps selected draft and unsaved fields across successful focus and same-user auth rechecks", async () => {
+  const view = render(<RequireBlogAdmin><BlogStudioWorkspace /></RequireBlogAdmin>);
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole("button", { name: "+ New draft" }));
+  const title = screen.getByLabelText("Article title");
+  fireEvent.change(title, { target: { value: "Unsaved focus fixture" } });
+  fireEvent.change(screen.getByLabelText("Block 1 text part 1", { exact:true }), { target: { value: "Copied text fixture" } });
+  await act(async () => { window.dispatchEvent(new Event("focus")); });
+  expect(title).toBeVisible();
+  expect(screen.getByLabelText("Article title")).toBe(title);
+  expect(title).toHaveValue("Unsaved focus fixture");
+  mocks.auth.mockReturnValue({status:"authenticated", user:{id:"owner"}, authRevision:1, signOut:vi.fn()});
+  await act(async () => { view.rerender(<RequireBlogAdmin><BlogStudioWorkspace /></RequireBlogAdmin>); });
+  expect(title).toBeVisible();
+  expect(title).toHaveValue("Unsaved focus fixture");
+  expect(screen.getByLabelText("Block 1 text part 1", {exact:true})).toHaveValue("Copied text fixture");
+});

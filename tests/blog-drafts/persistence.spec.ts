@@ -86,3 +86,25 @@ test("conflict preserves unsaved input and denial clears editor", async ({page})
   await expect(page.getByLabel("Article title")).toHaveCount(0);
   await expect(page.getByText("Unsaved private edits")).toHaveCount(0);
 });
+
+test("switching tabs keeps the selected draft and unsaved text until manual save", async ({page}) => {
+  const server=await setup(page);
+  await page.getByRole("button",{name:"+ New draft"}).click();
+  await expect(page.getByLabel("Autosave")).not.toBeChecked();
+  await page.getByLabel("Article title").fill("Tab switch fixture");
+  await page.getByLabel("Block 1 text part 1",{exact:true}).fill("Uncommitted text");
+  const other=await page.context().newPage();
+  await other.goto("about:blank");
+  await other.bringToFront();
+  await page.bringToFront();
+  // Deterministic focus event also covers engines that do not emit focus in headless mode.
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(page.getByLabel("Article title")).toBeVisible();
+  await expect(page.getByLabel("Article title")).toHaveValue("Tab switch fixture");
+  await expect(page.getByLabel("Block 1 text part 1",{exact:true})).toHaveValue("Uncommitted text");
+  expect(server.revisions).toHaveLength(0);
+  await page.getByRole("button",{name:"Save draft"}).click();
+  await expect(page.getByText("Saved revision 1 / 100",{exact:false})).toBeVisible();
+  expect(server.revisions).toHaveLength(1);
+  await other.close();
+});
