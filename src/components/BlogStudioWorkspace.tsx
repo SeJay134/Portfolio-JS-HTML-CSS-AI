@@ -1,11 +1,11 @@
 import React, { lazy, Suspense, useEffect, useState } from "react";
 import { BlogArticle } from "./BlogContent";
 import { fitsDraft, MAX_BLOCKS, MAX_DRAFTS, MAX_TEXT, moveBlock, newBlock, newDraft, previewPost, slugFromTitle,
-  type BlockKind, type StudioBlock, type StudioDraft, mediaReferenceCount } from "../data/blogStudio";
+  type BlockKind, type StudioBlock, type StudioDraft, mediaReferenceCount, publicationIssues } from "../data/blogStudio";
 import { safeBlogHref, type RichRun } from "../data/blogRichText";
 import { useStudioDrafts } from "../hooks/useStudioDrafts";
 import { publicationEnabled, type RevisionSummary } from "../data/blogDraftRepository";
-import { StudioPublicationPanel } from "./StudioPublicationPanel";
+import { PublicationChecklist, StudioPublicationPanel } from "./StudioPublicationPanel";
 
 import { DraftMediaPicker, ImageFields, PrivateArticleImage } from "./DraftMediaControls";
 import { localMediaUploadEnabled } from "../lib/studioMediaUpload";
@@ -71,6 +71,7 @@ export function BlogStudioWorkspace({ persistent = false }: { persistent?: boole
   const publishing = persistent && publicationEnabled();
   const { drafts, setDrafts, dirty } = store;
   const [selected, setSelected] = useState<string | null>(null);
+  const [manualSlugs, setManualSlugs] = useState<ReadonlySet<string>>(() => new Set());
   const [search, setSearch] = useState("");
   const [kind, setKind] = useState<BlockKind>("paragraph");
   const [mode, setMode] = useState<"edit" | "preview">("edit");
@@ -100,6 +101,16 @@ export function BlogStudioWorkspace({ persistent = false }: { persistent?: boole
     if (!fitsDraft(next)) { setError("This draft exceeds the 1 MiB local limit. Remove some content."); return; }
     setDrafts(items => items.map(item => item.id === next.id ? next : item)); store.edited(next.id); setError("");
   }
+  function updateTitle(title: string) {
+    if (!draft) return;
+    const autoSlug = !manualSlugs.has(draft.id) && (!draft.slug || (!currentSaved && draft.slug === slugFromTitle(draft.title)));
+    update({ title, ...(autoSlug ? { slug: slugFromTitle(title) } : {}) });
+  }
+  function updateSlug(slug: string) {
+    if (!draft || editingLocked) return;
+    setManualSlugs(previous => new Set(previous).add(draft.id));
+    update({ slug });
+  }
   function removeDraft() {
     if (!draft || !window.confirm("Discard this unsaved local draft? This cannot be undone.")) return;
     if (!store.discardLocal(draft)) { setError("This draft may already be saved. Reload to confirm its state."); return; }
@@ -127,6 +138,24 @@ export function BlogStudioWorkspace({ persistent = false }: { persistent?: boole
       <p>{persistent ? "Saved drafts are private. Switching tabs preserves unsaved edits after a successful access recheck. Save manually or enable Autosave. Reloading, closing the page or losing access can discard unsaved edits. " + (publishing ? "Publication controls are available for saved text articles." : "Publishing is not enabled.")  : "Drafts are temporary and held in memory only. Switching tabs preserves edits after a successful access recheck. Reloading, closing the page or losing access discards them. No saving or publishing yet."}</p></div>
       <span className="studio-state" role="status">{persistent ? (publicationLocked ? "Publication request pending" : store.busy ? "Saving or loading…" : dirty ? "Unsaved changes" : drafts.length ? "All drafts saved" : "No saved drafts") : (drafts.length ? "Unsaved local drafts" : "No local drafts")}</span>
     </div>
+    {draft && persistent && <section className="studio-command-bar" id="studio-save-publish" aria-label="Save and publish">
+          {persistent && <div className="studio-save-panel"><h4>1. Save your draft</h4>
+            <div className="studio-actions"><button className="button primary studio-save-button" type="button" disabled={editingLocked || !store.isDirty(draft) && !currentFailure || currentFailure?.kind === "conflict"} onClick={() => { void store.save(draft, true); setHistory(null); }}>Save draft</button>
+              <label className="studio-autosave"><input type="checkbox" disabled={publicationLocked} checked={store.auto} onChange={event => store.setAuto(event.target.checked)}/> Autosave</label></div>
+            <p className="studio-hint">{currentSaved ? "Saved revision " + currentSaved.revision + " / 100" : "Not saved yet"} · {store.auto ? "15-second idle autosave" : "Manual saving"}</p>
+            <p className="studio-hint">Save any time, even with unfinished fields. Saving does not publish your article.</p>
+            {currentFailure && <p role="alert" className="studio-error">{currentFailure.message}</p>}
+            {(currentSaved || currentFailure?.kind === "conflict" || currentFailure?.kind === "unavailable") && <button type="button" disabled={editingLocked} onClick={() => { if (window.confirm("Reload latest saved draft and discard unsaved edits?")) { void store.reload(draft); setHistory(null); } }}>Reload saved version</button>}
+          </div>}
+          {publishing && currentSaved && <StudioPublicationPanel key={draft.id} draft={draft} revision={currentSaved.revision}
+            dirty={store.isDirty(draft)} blocked={!!store.busy || !!currentFailure} onDenied={store.deny} onMutationLock={setPublicationLocked}/>}
+          {publishing && !currentSaved && <section className="studio-publication" aria-label="Publication controls">
+            <h4>2. Publish article</h4>
+            <PublicationChecklist issues={publicationIssues(draft)} />
+            <p className="studio-hint">Save the draft first to enable publication.</p>
+            <button className="button primary studio-publish-button" type="button" disabled>Publish</button>
+          </section>}
+    </section>}
     <div className="studio-grid">
       <aside className="studio-panel studio-library" aria-label="Draft library">
         <div className="studio-panel-heading"><h3>Articles</h3><button className="button primary" type="button" onClick={addDraft} disabled={drafts.length >= MAX_DRAFTS || editingLocked}>+ New draft</button></div>
@@ -141,21 +170,17 @@ export function BlogStudioWorkspace({ persistent = false }: { persistent?: boole
             <button type="button" aria-pressed={mode === "preview"} onClick={() => setMode("preview")}>Preview</button>
           </div></div>
           {error && <p role="alert" className="studio-error">{error}</p>}
-          {persistent && <div className="studio-save-panel">
-            <div className="studio-actions"><button type="button" disabled={editingLocked || !store.isDirty(draft) && !currentFailure || currentFailure?.kind === "conflict"} onClick={() => { void store.save(draft, true); setHistory(null); }}>Save draft</button>
-              <label className="studio-autosave"><input type="checkbox" disabled={publicationLocked} checked={store.auto} onChange={event => store.setAuto(event.target.checked)}/> Autosave</label></div>
-            <p className="studio-hint">{currentSaved ? "Saved revision " + currentSaved.revision + " / 100" : "Not saved yet"} · {store.auto ? "15-second idle autosave" : "Manual saving"}</p>
-            {currentFailure && <p role="alert" className="studio-error">{currentFailure.message}</p>}
-            {(currentSaved || currentFailure?.kind === "conflict" || currentFailure?.kind === "unavailable") && <button type="button" disabled={editingLocked} onClick={() => { if (window.confirm("Reload latest saved draft and discard unsaved edits?")) { void store.reload(draft); setHistory(null); } }}>Reload saved version</button>}
-          </div>}
           {mode === "preview" ? <div className="studio-preview">
             {previewError ? <p role="alert" className="studio-error">{previewError}</p> : preview && <BlogArticle post={preview} posts={[]} preview privatePreview={preview.privateMedia ? {
               cover:preview.privateMedia.cover?<PrivateArticleImage key={preview.privateMedia.cover.assetId} image={preview.privateMedia.cover}/>:undefined,
               blocks:Object.fromEntries(Object.entries(preview.privateMedia.blocks).map(([index,images])=>[index,<div className="studio-article-gallery">{images.map(image=><PrivateArticleImage key={image.assetId} image={image}/>)}</div>]))
             }:undefined} />}
           </div> : <fieldset className="studio-edit-fields" disabled={editingLocked}>
-            <label>Article title<input className="studio-title-input" maxLength={240} value={draft.title} onChange={event => update({ title: event.target.value })} placeholder="Give your article a title"/></label>
-            <label>Summary<textarea rows={3} maxLength={2000} value={draft.description} onChange={event => update({ description: event.target.value })} placeholder="A short introduction"/></label>
+            <p className="studio-hint">Fields marked * are required to publish, not to save a draft.</p>
+            <label><span>Article title <span aria-hidden="true" className="studio-required">*</span></span><input aria-label="Article title" aria-required="true" className="studio-title-input" maxLength={240} value={draft.title} onChange={event => updateTitle(event.target.value)} placeholder="Give your article a title"/></label>
+            <label><span>Summary <span aria-hidden="true" className="studio-required">*</span></span><textarea aria-label="Summary" aria-required="true" rows={3} maxLength={2000} value={draft.description} onChange={event => update({ description: event.target.value })} placeholder="A short introduction"/></label>
+            <h4>Article content <span aria-hidden="true" className="studio-required">*</span></h4>
+            <p className="studio-hint">Write at least one text block. Add more blocks or use Preview to review the article.</p>
             {persistent && localMediaUploadEnabled() && <DraftMediaPicker key={draft.id} draft={draft} remaining={20-mediaReferenceCount(draft)}
               onChange={cover=>update({version:2,cover})}
               onAdd={block=>update({version:2,cover:draft.cover??null,blocks:[...draft.blocks,block]})}/>}
@@ -171,17 +196,18 @@ export function BlogStudioWorkspace({ persistent = false }: { persistent?: boole
       <aside className="studio-panel studio-settings" aria-label="Article settings"><h3>Article settings</h3>
         {!draft ? <p>Choose a local draft to edit its details.</p> : <>
           <fieldset className="studio-edit-fields" disabled={editingLocked}>{!publishing && <p className="studio-hint">Status: Draft · Not published</p>}
-          <label>URL slug<input maxLength={160} value={draft.slug} onChange={event => update({ slug: event.target.value })} placeholder={slugFromTitle(draft.title) || "article-slug"}/></label>
-          <button type="button" onClick={() => update({ slug: slugFromTitle(draft.title) })}>Generate slug from title</button>
-          <label>Category<input maxLength={100} value={draft.category} onChange={event => update({ category: event.target.value })}/></label>
-          <label>Tags (comma separated)<input maxLength={2000} value={draft.tags} onChange={event => update({ tags: event.target.value })}/></label>
-          <label>Public byline<input maxLength={160} value={draft.author} onChange={event => update({ author: event.target.value })}/></label>
-          <label>SEO title<input maxLength={240} value={draft.seoTitle} onChange={event => update({ seoTitle: event.target.value })}/></label>
-          <label>SEO description<textarea rows={3} maxLength={500} value={draft.seoDescription} onChange={event => update({ seoDescription: event.target.value })}/></label>
+          <h4>Required for publication</h4>
+          <label><span>URL slug <span aria-hidden="true" className="studio-required">*</span></span><input aria-label="URL slug" aria-required="true" maxLength={160} value={draft.slug} onChange={event => updateSlug(event.target.value)} placeholder="article-slug"/></label>
+          <p className="studio-hint">The article address: /blog/{draft.slug || "article-slug"}/. Use lowercase Latin letters, numbers and hyphens. Keep the slug unchanged after publishing.</p>
+          <button type="button" disabled={!slugFromTitle(draft.title)} onClick={() => updateSlug(slugFromTitle(draft.title))}>Generate slug from title</button>
+          <label><span>Category <span aria-hidden="true" className="studio-required">*</span></span><input aria-label="Category" aria-required="true" maxLength={100} value={draft.category} onChange={event => update({ category: event.target.value })} placeholder="e.g. Technology"/></label>
+          <label><span>Public byline <span aria-hidden="true" className="studio-required">*</span></span><input aria-label="Public byline" aria-required="true" maxLength={160} value={draft.author} onChange={event => update({ author: event.target.value })} placeholder="Name shown to readers"/></label>
+          <h4>Optional details</h4>
+          <label>Tags (comma separated)<input maxLength={2000} value={draft.tags} onChange={event => update({ tags: event.target.value })} placeholder="e.g. AI, Python"/></label>
+          <p className="studio-hint">Optional: up to 20 tags.</p>
+          <label>SEO title<input maxLength={240} value={draft.seoTitle} onChange={event => update({ seoTitle: event.target.value })} placeholder="Defaults to article title"/></label>
+          <label>SEO description<textarea rows={3} maxLength={500} value={draft.seoDescription} onChange={event => update({ seoDescription: event.target.value })} placeholder="Defaults to article summary"/></label>
           </fieldset>
-          {publishing && currentSaved && <StudioPublicationPanel key={draft.id} draft={draft} revision={currentSaved.revision}
-            dirty={store.isDirty(draft)} blocked={!!store.busy || !!currentFailure} onDenied={store.deny} onMutationLock={setPublicationLocked}/>}
-          {publishing && !currentSaved && <p className="studio-hint">Save the draft to manage publication.</p>}
           {persistent && currentSaved && <section className="studio-history" aria-label="Revision history"><h4>Revision history</h4>
             <button type="button" disabled={historyLoading || editingLocked} onClick={() => void showHistory()}>Load revision history</button>
             {historyError && <p role="alert">{historyError}</p>}
@@ -192,6 +218,7 @@ export function BlogStudioWorkspace({ persistent = false }: { persistent?: boole
         </>}
       </aside>
     </div>
+    {draft && persistent && <a className="text-link studio-back-to-actions" href="#studio-save-publish">↑ Back to Save and Publish</a>}
     {import.meta.env.VITE_ENABLE_BLOG_PHOTOS === "true" && <Suspense fallback={<p role="status">Loading photo preparation…</p>}><StudioPhotoPanel /></Suspense>}
   </section>;
 }

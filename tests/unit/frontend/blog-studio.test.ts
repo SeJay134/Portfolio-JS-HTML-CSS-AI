@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { decodeRichParagraph, safeBlogHref } from "../../../src/data/blogRichText";
-import { fitsDraft, moveBlock, newBlock, newDraft, previewPost, slugFromTitle } from "../../../src/data/blogStudio";
+import { fitsDraft, moveBlock, newBlock, newDraft, previewPost, slugFromTitle, publicationIssues } from "../../../src/data/blogStudio";
 import { decodeArticle } from "../../../src/data/blogRemote";
 
 describe("structured Studio content", () => {
@@ -55,4 +55,16 @@ describe("structured Studio content", () => {
     expect(() => decodeArticle({ ...fixture, content: [{ ...fixture.content[0], version: 2 }] })).toThrow();
     expect(decodeArticle({ ...fixture, status: "draft" })).toBeNull();
   });
+});
+
+it("reports incomplete publication fields without rejecting unfinished drafts", () => {
+  const draft = newDraft("draft", "block");
+  expect(publicationIssues(draft)).toHaveLength(6);
+  expect(previewPost(draft).title).toBe("Untitled draft");
+  Object.assign(draft, {title:"Title",description:"Summary",slug:"title",author:"Writer",category:"Data"});
+  draft.blocks[0].runs=[{text:"Body"}];
+  expect(publicationIssues(draft)).toEqual([]);
+  expect(publicationIssues(draft,"old-slug")).toContain("Keep the original published URL slug.");
+  draft.slug="media";
+  expect(publicationIssues(draft)).not.toHaveLength(0);
 });

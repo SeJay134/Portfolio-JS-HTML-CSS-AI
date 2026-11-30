@@ -9,7 +9,9 @@ vi.mock("../../../src/data/blogDraftRepository", async importOriginal => ({
   ...await importOriginal<typeof import("../../../src/data/blogDraftRepository")>(),
   getPublication: mock.get, changePublication: mock.change,
 }));
-const draft = newDraft("96000000-0000-0000-0000-000000000001","97000000-0000-0000-0000-000000000001");
+const incomplete = newDraft("96000000-0000-0000-0000-000000000001","97000000-0000-0000-0000-000000000001");
+const draft = { ...incomplete, title:"Fixture", description:"Summary", slug:"fixture", category:"Data", author:"Author",
+  blocks: [{ ...incomplete.blocks[0], runs:[{text:"Body"}] }] };
 const empty = { generation: 0, source_revision: null, status: "draft", slug: null, published_at: null };
 const published = { generation: 1, source_revision: 1, status: "published", slug: "fixture", published_at: "2026-11-25T00:00:00Z" };
 const deny = vi.fn();
@@ -45,4 +47,16 @@ it("clears stale state on conflict and invokes denial callback", async () => {
   mock.get.mockRejectedValue(new DraftError("denied","secret"));
   fireEvent.click(screen.getByRole("button",{name:"Refresh publication status"}));
   await waitFor(() => expect(deny).toHaveBeenCalledTimes(1));
+});
+
+it("explains missing required fields and blocks publication without sending a request", async () => {
+  const view = render(<StudioPublicationPanel draft={incomplete} revision={1} dirty={false} blocked={false} onDenied={deny}/>);
+  const publish = await screen.findByRole("button",{name:/^Publish$/});
+  expect(publish).toBeDisabled();
+  expect(screen.getByText("Enter a category.")).toBeVisible();
+  expect(screen.getByText("Enter a public author name (Public byline).")).toBeVisible();
+  fireEvent.click(publish);
+  expect(mock.change).not.toHaveBeenCalled();
+  view.rerender(<StudioPublicationPanel draft={draft} revision={2} dirty={false} blocked={false} onDenied={deny}/>);
+  expect(publish).toBeEnabled();
 });

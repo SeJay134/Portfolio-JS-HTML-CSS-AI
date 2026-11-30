@@ -75,3 +75,25 @@ export function previewPost(draft: StudioDraft): StudioPreview {
     publishedAt: "1970-01-01T00:00:00.000Z", readingMinutes: Math.max(1, Math.ceil(words / 200)), blocks,
     ...(draft.version === 2 ? { privateMedia: { cover: draft.cover ?? null, blocks: privateBlocks } } : {}) };
 }
+
+/** Client-side guidance only: the database remains authoritative for publication. */
+export function publicationIssues(draft: StudioDraft, publishedSlug: string | null = null): string[] {
+  const issues: string[] = [];
+  if (!draft.title.trim()) issues.push("Enter an article title.");
+  if (!draft.description.trim()) issues.push("Enter a summary.");
+  if (!draft.slug) issues.push("Enter a URL slug or generate one from the title.");
+  else if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(draft.slug) || draft.slug.length > 160 || ["media", "readiness-probe"].includes(draft.slug))
+    issues.push("Use a valid, non-reserved URL slug (lowercase Latin letters, numbers and hyphens).");
+  if (publishedSlug && draft.slug !== publishedSlug) issues.push("Keep the original published URL slug.");
+  if (!draft.category.trim()) issues.push("Enter a category.");
+  if (!draft.author.trim()) issues.push("Enter a public author name (Public byline).");
+  if (!draft.blocks.some(block => block.kind === "paragraph" ? block.runs.some(run => run.text.trim()) :
+    ["heading", "quote", "code", "list"].includes(block.kind) && block.text.trim()))
+    issues.push("Add article content in at least one text block.");
+  const tags = [...new Set(draft.tags.split(",").map(tag => tag.trim()).filter(Boolean))];
+  if (tags.length > 20 || tags.some(tag => tag.length > 100)) issues.push("Use at most 20 tags, each up to 100 characters.");
+  if (draft.blocks.some(block => block.kind === "paragraph" && block.runs.some(run => run.text && run.href !== undefined &&
+    (!safeBlogHref(run.href) || !(run.href.startsWith("/") || /^https?:\/\/([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}(:[0-9]{1,5})?([/?#].*)?$/i.test(run.href))))))
+    issues.push("Check article links: use a website URL or an internal path.");
+  return issues;
+}
