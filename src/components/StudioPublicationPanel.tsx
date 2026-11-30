@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { changePublication, DraftError, getPublication, type PublicationAction, type PublicationRequest, type PublicationState } from "../data/blogDraftRepository";
-import { mediaReferenceCount, type StudioDraft } from "../data/blogStudio";
+import { mediaReferenceCount, publicationIssues, type StudioDraft } from "../data/blogStudio";
 
 type Props = { draft: StudioDraft; revision: number; dirty: boolean; blocked: boolean; onDenied: () => void; onMutationLock?: (locked: boolean) => void };
 const messages = {
@@ -9,6 +9,12 @@ const messages = {
   invalid: "Publication rejected. Check article fields, slug, media and revision limits.",
   unavailable: "Publication outcome is uncertain. Retry the exact request before starting another action.",
 };
+export function PublicationChecklist({ issues }: { issues: string[] }) {
+  return <div className="studio-checklist" aria-label="Publication readiness">
+    {issues.length ? <><strong>Before publishing ({issues.length} remaining)</strong><ul>{issues.map(issue => <li key={issue}>{issue}</li>)}</ul></>
+      : <p className="studio-hint">Required article fields are complete. Save your latest edits before publishing.</p>}
+  </div>;
+}
 export function StudioPublicationPanel({ draft, revision, dirty, blocked, onDenied, onMutationLock }: Props) {
   const [state, setState] = useState<PublicationState | null>(null);
   const [busy, setBusy] = useState(true);
@@ -53,7 +59,8 @@ export function StudioPublicationPanel({ draft, revision, dirty, blocked, onDeni
     finally { if (!signal.aborted) { locked.current = false; setBusy(false); } }
   }
   const hasMedia = mediaReferenceCount(draft) > 0;
-  const canPublish = !!state && !dirty && !blocked && !busy && !pending && !hasMedia &&
+  const issues = publicationIssues(draft, state?.slug ?? null);
+  const canPublish = !!state && !dirty && !blocked && !busy && !pending && !hasMedia && issues.length === 0 &&
     state.generation < 198 && (state.source_revision === null || state.source_revision <= revision);
   const canRemove = !!state && !blocked && !busy && !pending && state.generation > 0 && state.generation < 200;
   async function perform(action: PublicationAction, retry = false) {
@@ -85,17 +92,19 @@ export function StudioPublicationPanel({ draft, revision, dirty, blocked, onDeni
     finally { if (!signal.aborted) { locked.current = false; setBusy(false); } }
   }
   return <section className="studio-publication" aria-label="Publication controls">
-    <h4>Publication</h4>
+    <h4>2. Publish article</h4>
+    <PublicationChecklist issues={issues} />
     {busy && <p role="status">Checking publication…</p>}
     {state && <>
       <p className="studio-hint">Status: {state.status === "published" ? "Published" : state.status === "archived" ? "Archived" : "Draft"}</p>
       <p className="studio-hint">Generation {state.generation} / 200{state.source_revision !== null && " · Published source revision " + state.source_revision}</p>
       {state.status === "published" && state.slug && <a href={"/blog/" + state.slug + "/"}>View published article</a>}
       {state.status === "published" && state.source_revision !== revision && <p className="studio-hint">Saved revision differs from the public version.</p>}
-      {dirty && <p className="studio-hint">Save edits before publishing. Unpublish and archive affect the public version only.</p>}
+      {dirty && <p className="studio-hint">Click Save draft before publishing. Unpublish and archive affect the public version only.</p>}
+      {blocked && !pending && <p className="studio-hint">Resolve the current save issue before publishing.</p>}
       {hasMedia && <p className="studio-hint">Photo publication is not enabled in this rollout.</p>}
       {state.generation >= 198 && <p className="studio-hint">Publication limit reached. Remaining generations are reserved for removal.</p>}
-      <button type="button" disabled={!canPublish} onClick={() => void perform("publish")}>{state.generation === 0 ? "Publish" : "Republish"}</button>
+      <button className="button primary studio-publish-button" type="button" disabled={!canPublish} onClick={() => void perform("publish")}>{state.generation === 0 ? "Publish" : "Republish"}</button>
       {state.status === "published" && <button type="button" disabled={!canRemove} onClick={() => void perform("unpublish")}>Unpublish</button>}
       {state.generation > 0 && state.status !== "archived" && <button type="button" disabled={!canRemove} onClick={() => void perform("archive")}>Archive</button>}
     </>}

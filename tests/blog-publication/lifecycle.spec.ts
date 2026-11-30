@@ -125,3 +125,28 @@ test("lost receipt locks edits and navigation, retries same key, then clears on 
   await expect(page.getByRole("alert")).toContainText("Administrator access is no longer available");
   await expect(page.getByLabel("Article title")).toHaveCount(0);
 });
+
+test("incomplete draft can be saved, explains required fields and publishes only after completion",async({page})=>{
+  const server=await setup(page);
+  await page.getByRole("button",{name:"+ New draft"}).click();
+  await expect(page.getByRole("button",{name:"Publish",exact:true})).toBeDisabled();
+  await page.getByLabel("Article title").fill("A guided article");
+  await expect(page.getByLabel("URL slug")).toHaveValue("a-guided-article");
+  await page.getByLabel("URL slug").fill("custom-address");
+  await page.getByLabel("Article title").fill("Edited title");
+  await expect(page.getByLabel("URL slug")).toHaveValue("custom-address");
+  await page.getByRole("button",{name:"Save draft"}).click();
+  await expect(page.getByText("Saved revision 1 / 100",{exact:false})).toBeVisible();
+  await expect(page.getByText("Enter a category.")).toBeVisible();
+  await expect(page.getByRole("button",{name:"Publish",exact:true})).toBeDisabled();
+  await page.getByLabel("Summary").fill("Summary");
+  await page.getByLabel("Category",{exact:true}).fill("Technology");
+  await page.getByLabel("Public byline").fill("Fixture");
+  await page.getByRole("textbox",{name:"Block 1 text part 1",exact:true}).fill("Text");
+  await expect(page.getByRole("button",{name:"Publish",exact:true})).toBeDisabled();
+  await page.getByRole("button",{name:"Save draft"}).click();
+  await expect(page.getByRole("button",{name:"Publish",exact:true})).toBeEnabled();
+  await confirmAction(page,"Publish");
+  await expect(page.getByRole("link",{name:"View published article"})).toHaveAttribute("href","/blog/custom-address/");
+  expect(server.mutations).toHaveLength(1);
+});
