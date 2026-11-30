@@ -92,7 +92,8 @@ test("switching tabs keeps the selected draft and unsaved text until manual save
   await page.getByRole("button",{name:"+ New draft"}).click();
   await expect(page.getByLabel("Autosave")).not.toBeChecked();
   await page.getByLabel("Article title").fill("Tab switch fixture");
-  await page.getByLabel("Block 1 text part 1",{exact:true}).fill("Uncommitted text");
+  const body = page.getByRole("textbox", { name: "Block 1 text part 1", exact: true });
+  await body.fill("Uncommitted text");
   const other=await page.context().newPage();
   await other.goto("about:blank");
   await other.bringToFront();
@@ -101,10 +102,12 @@ test("switching tabs keeps the selected draft and unsaved text until manual save
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   await expect(page.getByLabel("Article title")).toBeVisible();
   await expect(page.getByLabel("Article title")).toHaveValue("Tab switch fixture");
-  await expect(page.getByLabel("Block 1 text part 1",{exact:true})).toHaveValue("Uncommitted text");
+  await expect(body).toBeVisible();
+  await expect(body).toHaveValue("Uncommitted text");
   expect(server.revisions).toHaveLength(0);
   await page.getByRole("button",{name:"Save draft"}).click();
   await expect(page.getByText("Saved revision 1 / 100",{exact:false})).toBeVisible();
   expect(server.revisions).toHaveLength(1);
+  expect(server.revisions[0].document).toMatchObject({ title: "Tab switch fixture", blocks: [{ runs: [{ text: "Uncommitted text" }] }] });
   await other.close();
 });
