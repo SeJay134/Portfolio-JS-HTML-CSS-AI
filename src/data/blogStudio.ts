@@ -76,20 +76,31 @@ export function previewPost(draft: StudioDraft): StudioPreview {
     ...(draft.version === 2 ? { privateMedia: { cover: draft.cover ?? null, blocks: privateBlocks } } : {}) };
 }
 
-/** Client-side guidance only: the database remains authoritative for publication. */
-export function publicationIssues(draft: StudioDraft, publishedSlug: string | null = null): string[] {
-  const issues: string[] = [];
-  if (!draft.title.trim()) issues.push("Enter an article title.");
-  if (!draft.description.trim()) issues.push("Enter a summary.");
-  if (!draft.slug) issues.push("Enter a URL slug or generate one from the title.");
+export type StudioFeedbackKind = "success" | "warning" | "error";
+export type StudioFeedbackHandler = (kind: StudioFeedbackKind, message: string) => void;
+
+export type PublicationField = "title" | "description" | "slug" | "category" | "author" | "body";
+
+/** Shared validation for field-level hints and the publication checklist. */
+export function publicationFieldErrors(draft: StudioDraft, publishedSlug: string | null = null): Partial<Record<PublicationField,string>> {
+  const errors: Partial<Record<PublicationField,string>> = {};
+  if (!draft.title.trim()) errors.title = "Enter an article title.";
+  if (!draft.description.trim()) errors.description = "Enter a summary.";
+  if (!draft.slug) errors.slug = "Enter a URL slug or generate one from the title.";
   else if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(draft.slug) || draft.slug.length > 160 || ["media", "readiness-probe"].includes(draft.slug))
-    issues.push("Use a valid, non-reserved URL slug (lowercase Latin letters, numbers and hyphens).");
-  if (publishedSlug && draft.slug !== publishedSlug) issues.push("Keep the original published URL slug.");
-  if (!draft.category.trim()) issues.push("Enter a category.");
-  if (!draft.author.trim()) issues.push("Enter a public author name (Public byline).");
+    errors.slug = "Use a valid, non-reserved URL slug (lowercase Latin letters, numbers and hyphens).";
+  if (publishedSlug && draft.slug !== publishedSlug) errors.slug = "Keep the original published URL slug.";
+  if (!draft.category.trim()) errors.category = "Enter a category.";
+  if (!draft.author.trim()) errors.author = "Enter a public author name (Public byline).";
   if (!draft.blocks.some(block => block.kind === "paragraph" ? block.runs.some(run => run.text.trim()) :
     ["heading", "quote", "code", "list"].includes(block.kind) && block.text.trim()))
-    issues.push("Add article content in at least one text block.");
+    errors.body = "Add article content in at least one text block.";
+  return errors;
+}
+
+/** Client-side guidance only: the database remains authoritative for publication. */
+export function publicationIssues(draft: StudioDraft, publishedSlug: string | null = null): string[] {
+  const issues = Object.values(publicationFieldErrors(draft, publishedSlug));
   const tags = [...new Set(draft.tags.split(",").map(tag => tag.trim()).filter(Boolean))];
   if (tags.length > 20 || tags.some(tag => tag.length > 100)) issues.push("Use at most 20 tags, each up to 100 characters.");
   if (draft.blocks.some(block => block.kind === "paragraph" && block.runs.some(run => run.text && run.href !== undefined &&
