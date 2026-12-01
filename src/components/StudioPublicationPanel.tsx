@@ -1,21 +1,21 @@
 import React, { useEffect, useRef, useState } from "react";
 import { changePublication, DraftError, getPublication, type PublicationAction, type PublicationRequest, type PublicationState } from "../data/blogDraftRepository";
-import { mediaReferenceCount, publicationIssues, type StudioDraft } from "../data/blogStudio";
+import { mediaReferenceCount, publicationIssues, type StudioDraft, type StudioFeedbackHandler } from "../data/blogStudio";
 
-type Props = { draft: StudioDraft; revision: number; dirty: boolean; blocked: boolean; onDenied: () => void; onMutationLock?: (locked: boolean) => void };
+type Props = { draft: StudioDraft; revision: number; dirty: boolean; blocked: boolean; onDenied: () => void; onMutationLock?: (locked: boolean) => void; onFeedback?: StudioFeedbackHandler; onReview?: () => void };
 const messages = {
   denied: "Administrator access is no longer available.",
   conflict: "The saved revision or publication changed. Reload the saved version and refresh publication status.",
   invalid: "Publication rejected. Check article fields, slug, media and revision limits.",
   unavailable: "Publication outcome is uncertain. Retry the exact request before starting another action.",
 };
-export function PublicationChecklist({ issues }: { issues: string[] }) {
+export function PublicationChecklist({ issues, onReview }: { issues: string[]; onReview?: () => void }) {
   return <div className="studio-checklist" aria-label="Publication readiness">
-    {issues.length ? <><strong>Before publishing ({issues.length} remaining)</strong><ul>{issues.map(issue => <li key={issue}>{issue}</li>)}</ul></>
+    {issues.length ? <><strong>Before publishing ({issues.length} remaining)</strong><ul>{issues.map(issue => <li key={issue}>{issue}</li>)}</ul>{onReview && <button type="button" onClick={onReview}>Check required fields</button>}</>
       : <p className="studio-hint">Required article fields are complete. Save your latest edits before publishing.</p>}
   </div>;
 }
-export function StudioPublicationPanel({ draft, revision, dirty, blocked, onDenied, onMutationLock }: Props) {
+export function StudioPublicationPanel({ draft, revision, dirty, blocked, onDenied, onMutationLock, onFeedback, onReview }: Props) {
   const [state, setState] = useState<PublicationState | null>(null);
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
@@ -27,7 +27,9 @@ export function StudioPublicationPanel({ draft, revision, dirty, blocked, onDeni
   function failure(reason: unknown, mutation: boolean) {
     const kind = reason instanceof DraftError ? reason.kind : "unavailable";
     if (kind === "denied") { onDenied(); return; }
-    setError(mutation ? messages[kind] : "Publication status unavailable. Refresh to try again.");
+    const message = mutation ? messages[kind] : "Publication status unavailable. Refresh to try again.";
+    setError(message);
+    onFeedback?.("error", message);
     if (kind !== "unavailable") { setPending(null); onMutationLock?.(false); }
     if (!mutation || kind === "conflict") setState(null);
   }
@@ -41,13 +43,13 @@ export function StudioPublicationPanel({ draft, revision, dirty, blocked, onDeni
     }).catch(reason => {
       if (!c.signal.aborted) {
         if (reason instanceof DraftError && reason.kind === "denied") onDenied();
-        else setError("Publication status unavailable. Refresh to try again.");
+        else { const message = "Publication status unavailable. Refresh to try again."; setError(message); onFeedback?.("error", message); }
       }
     }).finally(() => {
       if (!c.signal.aborted) { locked.current = false; setBusy(false); }
     });
     return () => { c.abort(); onMutationLock?.(false); };
-  }, [id, onDenied, onMutationLock]);
+  }, [id, onDenied, onMutationLock, onFeedback]);
   async function refresh() {
     const signal = controller.current?.signal;
     if (!signal || signal.aborted || locked.current || pending) return;
@@ -85,7 +87,13 @@ export function StudioPublicationPanel({ draft, revision, dirty, blocked, onDeni
       setNotice("Publication request confirmed.");
       try {
         const latest = await getPublication(id, signal);
-        if (!signal.aborted) setState(latest);
+        if (!signal.aborted) {
+          setState(latest);
+          const matched = request.action === "publish" ? latest.status === "published" && latest.source_revision === request.revision :
+            latest.status === (request.action === "unpublish" ? "draft" : "archived");
+          const message = request.action === "publish" ? "Article published successfully." : request.action === "unpublish" ? "Article unpublished successfully." : "Article archived successfully.";
+          onFeedback?.(matched ? "success" : "warning", matched ? message : "Request confirmed, but the current publication status has changed. Review it before continuing.");
+        }
       } catch (reason) { if (!signal.aborted) failure(reason, false); }
       finally { if (!signal.aborted) onMutationLock?.(false); }
     } catch (reason) { if (!signal.aborted) failure(reason, true); }
@@ -93,7 +101,7 @@ export function StudioPublicationPanel({ draft, revision, dirty, blocked, onDeni
   }
   return <section className="studio-publication" aria-label="Publication controls">
     <h4>2. Publish article</h4>
-    <PublicationChecklist issues={issues} />
+    <PublicationChecklist issues={issues} onReview={onReview} />
     {busy && <p role="status">Checking publication…</p>}
     {state && <>
       <p className="studio-hint">Status: {state.status === "published" ? "Published" : state.status === "archived" ? "Archived" : "Draft"}</p>

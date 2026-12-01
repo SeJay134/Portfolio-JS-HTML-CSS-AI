@@ -87,3 +87,22 @@ it("defaults to manual save and keeps edits without sending a write", async () =
   await act(async () => result.current.save(doc, true));
   expect(mocks.save).toHaveBeenCalledTimes(1);
 });
+
+it("notifies only after a save receipt and reports uncertain saves without claiming success", async () => {
+  const notify = vi.fn();
+  const { result } = renderHook(() => useStudioDrafts(true, false, notify));
+  await waitFor(() => expect(result.current.loading).toBe(false));
+  act(() => result.current.setDrafts([doc]));
+  let finish!: (value: typeof receipt) => void;
+  mocks.save.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+  let saving!: Promise<void>;
+  act(() => { saving = result.current.save(doc,true); });
+  expect(notify).not.toHaveBeenCalled();
+  await act(async () => { finish(receipt); await saving; });
+  expect(notify).toHaveBeenCalledWith("success",expect.stringContaining("Draft saved successfully."));
+  const edited = { ...doc, title: "Newer" };
+  act(() => result.current.setDrafts([edited]));
+  mocks.save.mockRejectedValueOnce(new DraftError("unavailable","Network interrupted"));
+  await act(async () => result.current.save(edited,true));
+  expect(notify).toHaveBeenLastCalledWith("error","Save not confirmed. Network interrupted");
+});

@@ -1,7 +1,7 @@
-import React, { lazy, Suspense, useEffect, useState } from "react";
+import React, { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { BlogArticle } from "./BlogContent";
 import { fitsDraft, MAX_BLOCKS, MAX_DRAFTS, MAX_TEXT, moveBlock, newBlock, newDraft, previewPost, slugFromTitle,
-  type BlockKind, type StudioBlock, type StudioDraft, mediaReferenceCount, publicationIssues } from "../data/blogStudio";
+  type BlockKind, type StudioBlock, type StudioDraft, mediaReferenceCount, publicationIssues, publicationFieldErrors, type StudioFeedbackKind, type StudioFeedbackHandler } from "../data/blogStudio";
 import { safeBlogHref, type RichRun } from "../data/blogRichText";
 import { useStudioDrafts } from "../hooks/useStudioDrafts";
 import { publicationEnabled, type RevisionSummary } from "../data/blogDraftRepository";
@@ -18,9 +18,9 @@ const kinds: { value: BlockKind; label: string }[] = [
 ];
 const uid = () => crypto.randomUUID();
 
-function BlockEditor({ block, index, count, onChange, onMove, onRemove }: {
+function BlockEditor({ block, index, count, onChange, onMove, onRemove, bodyMissing = false }: {
   block: StudioBlock; index: number; count: number; onChange: (block: StudioBlock) => void;
-  onMove: (direction: -1 | 1) => void; onRemove: () => void;
+  onMove: (direction: -1 | 1) => void; onRemove: () => void; bodyMissing?: boolean;
 }) {
   const label = "Block " + (index + 1);
   const changeRun = (i: number, changes: Partial<RichRun>) =>
@@ -50,7 +50,7 @@ function BlockEditor({ block, index, count, onChange, onMove, onRemove }: {
             <button type="button" aria-pressed={!!run.italic} aria-label={name + " italic"} onClick={() => changeRun(i, { italic: !run.italic })}><em>I</em> Italic</button>
             {block.runs.length > 1 && <button type="button" aria-label={name + " remove"} onClick={() => onChange({ ...block, runs: block.runs.filter((_, j) => j !== i) })}>Remove part</button>}
           </div>
-          <label>{name}<textarea aria-label={name} rows={3} maxLength={MAX_TEXT} value={run.text} onChange={event => changeRun(i, { text: event.target.value })} /></label>
+          <label>{name}<textarea aria-label={name} aria-invalid={bodyMissing} aria-describedby={bodyMissing ? "studio-body-error" : undefined} rows={3} maxLength={MAX_TEXT} value={run.text} onChange={event => changeRun(i, { text: event.target.value })} /></label>
           <label>Link for {name.toLowerCase()} (optional)<input type="text" inputMode="url" maxLength={2048} value={run.href ?? ""} aria-invalid={!!run.href && !safeBlogHref(run.href)} onChange={event => changeRun(i, { href: event.target.value || undefined })} placeholder="https://example.com" /></label>
           {!!run.href && !safeBlogHref(run.href) && <p className="studio-error">Use an http/https URL or an internal path.</p>}
         </div>;
@@ -59,14 +59,21 @@ function BlockEditor({ block, index, count, onChange, onMove, onRemove }: {
       <p className="studio-hint">Parts are joined in order; include spaces between them. Format each part separately.</p>
     </> : <>
       {block.kind === "code" && <label>Code language<input maxLength={100} value={block.language} onChange={event => onChange({ ...block, language: event.target.value })} /></label>}
-      <label>{label} content{block.kind === "list" ? " (one item per line)" : ""}<textarea rows={block.kind === "heading" ? 2 : 5} maxLength={MAX_TEXT} value={block.text} onChange={event => onChange({ ...block, text: event.target.value })}/></label>
+      <label>{label} content{block.kind === "list" ? " (one item per line)" : ""}<textarea aria-invalid={bodyMissing} aria-describedby={bodyMissing ? "studio-body-error" : undefined} rows={block.kind === "heading" ? 2 : 5} maxLength={MAX_TEXT} value={block.text} onChange={event => onChange({ ...block, text: event.target.value })}/></label>
     </>}
   </fieldset>;
 }
 
 export function BlogStudioWorkspace({ persistent = false }: { persistent?: boolean }) {
   const [publicationLocked, setPublicationLocked] = useState(false);
-  const store = useStudioDrafts(persistent, publicationLocked);
+  const [feedback, setFeedback] = useState<{ kind: StudioFeedbackKind; message: string } | null>(null);
+  const notify: StudioFeedbackHandler = useCallback((kind, message) => setFeedback({ kind, message }), []);
+  useEffect(() => {
+    if (feedback?.kind !== "success") return;
+    const timer = window.setTimeout(() => setFeedback(null), 7000);
+    return () => window.clearTimeout(timer);
+  }, [feedback]);
+  const store = useStudioDrafts(persistent, publicationLocked, notify);
   const editingLocked = !!store.busy || publicationLocked;
   const publishing = persistent && publicationEnabled();
   const { drafts, setDrafts, dirty } = store;
@@ -82,6 +89,11 @@ export function BlogStudioWorkspace({ persistent = false }: { persistent?: boole
   const [historyLoading, setHistoryLoading] = useState(false);
   const currentFailure = draft && store.failures[draft.id];
   const currentSaved = draft && store.saved[draft.id];
+  const fieldErrors = publishing && draft ? publicationFieldErrors(draft) : {};
+  function reviewFields() {
+    setMode("edit");
+    notify("warning", "Complete the highlighted required fields and review the publication checklist.");
+  }
   useEffect(() => {
     if (!dirty) return;
     const beforeUnload = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
@@ -134,6 +146,10 @@ export function BlogStudioWorkspace({ persistent = false }: { persistent?: boole
   }
   const matches = drafts.filter(item => (item.title + " " + item.category + " " + item.tags).toLowerCase().includes(search.toLowerCase().trim()));
   return <section className="studio-workspace" aria-label="Article workspace">
+    {feedback && <div className={`studio-toast studio-toast-${feedback.kind}`} data-testid="studio-notification">
+      <div role="status" aria-live="polite" aria-atomic="true"><strong>{feedback.kind === "success" ? "Success" : feedback.kind === "warning" ? "Action needed" : "Attention"}</strong><p>{feedback.message}</p></div>
+      <button type="button" aria-label="Dismiss notification" onClick={() => setFeedback(null)}>×</button>
+    </div>}
     <div className="studio-banner"><div><p className="eyebrow">{persistent ? "Phase 3B / Private drafts" : "Phase 3A / Local workspace"}</p><h2>Administrator access confirmed</h2>
       <p>{persistent ? "Saved drafts are private. Switching tabs preserves unsaved edits after a successful access recheck. Save manually or enable Autosave. Reloading, closing the page or losing access can discard unsaved edits. " + (publishing ? "Publication controls are available for saved text articles." : "Publishing is not enabled.")  : "Drafts are temporary and held in memory only. Switching tabs preserves edits after a successful access recheck. Reloading, closing the page or losing access discards them. No saving or publishing yet."}</p></div>
       <span className="studio-state" role="status">{persistent ? (publicationLocked ? "Publication request pending" : store.busy ? "Saving or loading…" : dirty ? "Unsaved changes" : drafts.length ? "All drafts saved" : "No saved drafts") : (drafts.length ? "Unsaved local drafts" : "No local drafts")}</span>
@@ -148,10 +164,10 @@ export function BlogStudioWorkspace({ persistent = false }: { persistent?: boole
             {(currentSaved || currentFailure?.kind === "conflict" || currentFailure?.kind === "unavailable") && <button type="button" disabled={editingLocked} onClick={() => { if (window.confirm("Reload latest saved draft and discard unsaved edits?")) { void store.reload(draft); setHistory(null); } }}>Reload saved version</button>}
           </div>}
           {publishing && currentSaved && <StudioPublicationPanel key={draft.id} draft={draft} revision={currentSaved.revision}
-            dirty={store.isDirty(draft)} blocked={!!store.busy || !!currentFailure} onDenied={store.deny} onMutationLock={setPublicationLocked}/>}
+            dirty={store.isDirty(draft)} blocked={!!store.busy || !!currentFailure} onDenied={store.deny} onMutationLock={setPublicationLocked} onFeedback={notify} onReview={reviewFields}/>}
           {publishing && !currentSaved && <section className="studio-publication" aria-label="Publication controls">
             <h4>2. Publish article</h4>
-            <PublicationChecklist issues={publicationIssues(draft)} />
+            <PublicationChecklist issues={publicationIssues(draft)} onReview={reviewFields} />
             <p className="studio-hint">Save the draft first to enable publication.</p>
             <button className="button primary studio-publish-button" type="button" disabled>Publish</button>
           </section>}
@@ -177,14 +193,15 @@ export function BlogStudioWorkspace({ persistent = false }: { persistent?: boole
             }:undefined} />}
           </div> : <fieldset className="studio-edit-fields" disabled={editingLocked}>
             <p className="studio-hint">Fields marked * are required to publish, not to save a draft.</p>
-            <label><span>Article title <span aria-hidden="true" className="studio-required">*</span></span><input aria-label="Article title" aria-required="true" className="studio-title-input" maxLength={240} value={draft.title} onChange={event => updateTitle(event.target.value)} placeholder="Give your article a title"/></label>
-            <label><span>Summary <span aria-hidden="true" className="studio-required">*</span></span><textarea aria-label="Summary" aria-required="true" rows={3} maxLength={2000} value={draft.description} onChange={event => update({ description: event.target.value })} placeholder="A short introduction"/></label>
+            <label><span>Article title <span aria-hidden="true" className="studio-required">*</span></span><input aria-label="Article title" aria-required="true" aria-invalid={!!fieldErrors.title} aria-describedby={fieldErrors.title ? "studio-title-error" : undefined} className="studio-title-input" maxLength={240} value={draft.title} onChange={event => updateTitle(event.target.value)} placeholder="Give your article a title"/>{fieldErrors.title && <span id="studio-title-error" className="studio-field-error">Required for publication.</span>}</label>
+            <label><span>Summary <span aria-hidden="true" className="studio-required">*</span></span><textarea aria-label="Summary" aria-required="true" aria-invalid={!!fieldErrors.description} aria-describedby={fieldErrors.description ? "studio-description-error" : undefined} rows={3} maxLength={2000} value={draft.description} onChange={event => update({ description: event.target.value })} placeholder="A short introduction"/>{fieldErrors.description && <span id="studio-description-error" className="studio-field-error">Required for publication.</span>}</label>
             <h4>Article content <span aria-hidden="true" className="studio-required">*</span></h4>
             <p className="studio-hint">Write at least one text block. Add more blocks or use Preview to review the article.</p>
+            {fieldErrors.body && <p id="studio-body-error" className="studio-field-error studio-body-error">Article text is required for publication.</p>}
             {persistent && localMediaUploadEnabled() && <DraftMediaPicker key={draft.id} draft={draft} remaining={20-mediaReferenceCount(draft)}
               onChange={cover=>update({version:2,cover})}
               onAdd={block=>update({version:2,cover:draft.cover??null,blocks:[...draft.blocks,block]})}/>}
-            {draft.blocks.map((block, index) => <BlockEditor key={block.id} block={block} index={index} count={draft.blocks.length}
+            {draft.blocks.map((block, index) => <BlockEditor key={block.id} block={block} index={index} count={draft.blocks.length} bodyMissing={!!fieldErrors.body}
               onChange={next => update({ blocks: draft.blocks.map(item => item.id === next.id ? next : item) })}
               onMove={direction => update({ blocks: moveBlock(draft.blocks, index, direction) })}
               onRemove={() => update({ blocks: draft.blocks.filter(item => item.id !== block.id) })}/>)}
@@ -197,11 +214,11 @@ export function BlogStudioWorkspace({ persistent = false }: { persistent?: boole
         {!draft ? <p>Choose a local draft to edit its details.</p> : <>
           <fieldset className="studio-edit-fields" disabled={editingLocked}>{!publishing && <p className="studio-hint">Status: Draft · Not published</p>}
           <h4>Required for publication</h4>
-          <label><span>URL slug <span aria-hidden="true" className="studio-required">*</span></span><input aria-label="URL slug" aria-required="true" maxLength={160} value={draft.slug} onChange={event => updateSlug(event.target.value)} placeholder="article-slug"/></label>
+          <label><span>URL slug <span aria-hidden="true" className="studio-required">*</span></span><input aria-label="URL slug" aria-required="true" aria-invalid={!!fieldErrors.slug} aria-describedby={fieldErrors.slug ? "studio-slug-error" : undefined} maxLength={160} value={draft.slug} onChange={event => updateSlug(event.target.value)} placeholder="article-slug"/>{fieldErrors.slug && <span id="studio-slug-error" className="studio-field-error">Required: use a valid article address.</span>}</label>
           <p className="studio-hint">The article address: /blog/{draft.slug || "article-slug"}/. Use lowercase Latin letters, numbers and hyphens. Keep the slug unchanged after publishing.</p>
           <button type="button" disabled={!slugFromTitle(draft.title)} onClick={() => updateSlug(slugFromTitle(draft.title))}>Generate slug from title</button>
-          <label><span>Category <span aria-hidden="true" className="studio-required">*</span></span><input aria-label="Category" aria-required="true" maxLength={100} value={draft.category} onChange={event => update({ category: event.target.value })} placeholder="e.g. Technology"/></label>
-          <label><span>Public byline <span aria-hidden="true" className="studio-required">*</span></span><input aria-label="Public byline" aria-required="true" maxLength={160} value={draft.author} onChange={event => update({ author: event.target.value })} placeholder="Name shown to readers"/></label>
+          <label><span>Category <span aria-hidden="true" className="studio-required">*</span></span><input aria-label="Category" aria-required="true" aria-invalid={!!fieldErrors.category} aria-describedby={fieldErrors.category ? "studio-category-error" : undefined} maxLength={100} value={draft.category} onChange={event => update({ category: event.target.value })} placeholder="e.g. Technology"/>{fieldErrors.category && <span id="studio-category-error" className="studio-field-error">Required for publication.</span>}</label>
+          <label><span>Public byline <span aria-hidden="true" className="studio-required">*</span></span><input aria-label="Public byline" aria-required="true" aria-invalid={!!fieldErrors.author} aria-describedby={fieldErrors.author ? "studio-author-error" : undefined} maxLength={160} value={draft.author} onChange={event => update({ author: event.target.value })} placeholder="Name shown to readers"/>{fieldErrors.author && <span id="studio-author-error" className="studio-field-error">Required for publication.</span>}</label>
           <h4>Optional details</h4>
           <label>Tags (comma separated)<input maxLength={2000} value={draft.tags} onChange={event => update({ tags: event.target.value })} placeholder="e.g. AI, Python"/></label>
           <p className="studio-hint">Optional: up to 20 tags.</p>

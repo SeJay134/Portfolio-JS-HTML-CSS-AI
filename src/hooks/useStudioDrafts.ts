@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { DraftError, getDraft, listDrafts, listRevisions, saveDraft, type SaveRequest, type SavedDraft, type RevisionSummary } from "../data/blogDraftRepository";
-import type { StudioDraft } from "../data/blogStudio";
+import { DraftError, getDraft, listDrafts, listRevisions, saveDraft, publicationEnabled, type SaveRequest, type SavedDraft, type RevisionSummary } from "../data/blogDraftRepository";
+import { publicationIssues, type StudioDraft, type StudioFeedbackHandler } from "../data/blogStudio";
 
 // Every request is scoped to the mounted, authorized workspace. No browser storage.
 export const AUTOSAVE_MS = 15000;
@@ -8,7 +8,7 @@ type Failure = { kind: DraftError["kind"]; message: string };
 const failure = (reason: unknown): Failure => reason instanceof DraftError
   ? { kind: reason.kind, message: reason.message } : { kind: "unavailable", message: "Draft service unavailable." };
 
-export function useStudioDrafts(enabled: boolean, publicationLocked = false) {
+export function useStudioDrafts(enabled: boolean, publicationLocked = false, onFeedback?: StudioFeedbackHandler) {
   const [drafts, setDrafts] = useState<StudioDraft[]>([]);
   const [saved, setSaved] = useState<Record<string, SavedDraft>>({});
   const [loading, setLoading] = useState(enabled);
@@ -72,6 +72,10 @@ export function useStudioDrafts(enabled: boolean, publicationLocked = false) {
       pending.current.delete(doc.id);
       setSaved(items => ({ ...items, [doc.id]: { ...receipt, document: request.document } }));
       setFailures(items => { const next = { ...items }; delete next[doc.id]; return next; });
+      const remaining = publicationEnabled() ? publicationIssues(request.document).length : 0;
+      if (JSON.stringify(doc) !== JSON.stringify(request.document))
+        onFeedback?.("warning", "Earlier revision saved. Latest edits are still unsaved.");
+      else onFeedback?.("success", "Draft saved successfully." + (remaining ? " Complete the remaining required fields or checks before publishing." : ""));
     } catch (reason) {
       if (signal.aborted) return;
       const problem = failure(reason);
@@ -80,11 +84,12 @@ export function useStudioDrafts(enabled: boolean, publicationLocked = false) {
       // validation/conflict errors did not commit and may be corrected.
       if (problem.kind !== "unavailable") pending.current.delete(doc.id);
       setFailures(items => ({ ...items, [doc.id]: problem }));
+      onFeedback?.("error", "Save not confirmed. " + problem.message);
     } finally {
       lock.current = false;
       if (!signal.aborted) setBusy(null);
     }
-  }, [enabled, publicationLocked, loading, loadError, denied, failures, saved, deny]);
+  }, [enabled, publicationLocked, loading, loadError, denied, failures, saved, deny, onFeedback]);
 
   useEffect(() => {
     if (!enabled || publicationLocked || !auto || loading || loadError || denied || busy) return;
