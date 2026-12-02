@@ -252,3 +252,20 @@ jobs:
           python -m pip install --require-hashes --only-binary=:all: -r requirements-studio-media.txt
       - run: python -m pip check
       - run: python -m unittest discover -s tests/studio_media -v
+  lockfile-security-candidate:
+    if: github.ref == 'refs/heads/test/cross-spawn-lockfile'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: npm update cross-spawn --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Report candidate lockfile changes
+        run: |
+          git diff -- package.json package-lock.json
+          node -e "const a=require('./package-lock.json');console.log('CROSS_SPAWN_ENTRY='+JSON.stringify(a.packages['node_modules/cross-spawn']));if(a.packages['node_modules/cross-spawn'].version!=='7.1.0')process.exit(1)"
+      - run: npm ci --ignore-scripts
+      - run: npm audit --audit-level=low
