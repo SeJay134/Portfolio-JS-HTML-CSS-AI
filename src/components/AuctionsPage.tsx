@@ -28,7 +28,7 @@ function AuctionDirectory({ userId }: { userId: string }) {
     async function load() {
       try {
         if (!client) throw new Error("Unavailable");
-        const access = await client.from("auction_access").select("user_id").eq("user_id", userId).maybeSingle().abortSignal(controller.signal);
+        const access = await client.from("auction_access").select("user_id").eq("user_id", userId).abortSignal(controller.signal).maybeSingle();
         if (!active) return;
         if (access.error) throw access.error;
         if (!access.data) { setDirectory({ state: "denied" }); return; }
