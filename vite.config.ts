@@ -16,6 +16,7 @@ export default defineConfig(({ command, mode }) => {
         main: resolve(import.meta.dirname, "index.html"),
         blog: resolve(import.meta.dirname, "blog/index.html"),
         blogArticle: resolve(import.meta.dirname, "blog-article/index.html"),
+        auctions: resolve(import.meta.dirname, "auctions/index.html"),
         blogAdmin: resolve(import.meta.dirname, "admin/blog/index.html"),
         authCallback: resolve(import.meta.dirname, "auth/callback/index.html"),
         photoCompressor: resolve(import.meta.dirname, "tools/photo-compressor/index.html"),
