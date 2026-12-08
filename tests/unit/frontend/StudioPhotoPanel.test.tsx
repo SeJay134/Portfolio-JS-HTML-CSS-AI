@@ -34,6 +34,8 @@ it("requires policy confirmation, previews and downloads only ready files, revok
   await confirm();
   await user.click(screen.getByRole("button", { name: "Compress photos" }));
   await screen.findByText(/Batch complete/);
+  expect(screen.getByText(/1 compressed photo\(s\).*nothing is saved to the website/)).toBeVisible();
+  expect(screen.queryByRole("button",{name:/Store safe.png/})).not.toBeInTheDocument();
   expect(mocks.compress).toHaveBeenCalledTimes(1);
   expect(screen.queryByRole("button", { name: "Preview blocked.png" })).not.toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Preview safe.png" }));

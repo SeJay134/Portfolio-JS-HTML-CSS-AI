@@ -88,3 +88,8 @@
 .studio-toast p { font-size:.9rem; margin:3px 0 0; }
 .studio-toast > div { flex:1; }
 .studio-workspace .studio-toast button { flex:0 0 44px; font-size:1.1rem; }
+
+.studio-photo-entry { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; border:1px solid var(--line); padding:14px 16px; border-radius:10px; margin:0 0 20px; background:var(--surface); }
+.studio-photo-entry > div { flex:1 1 240px; }
+.studio-photo-entry h3 { font-size:1.05rem; margin-bottom:4px; }
+.studio-photos { scroll-margin-top:calc(var(--header) + 16px); }
