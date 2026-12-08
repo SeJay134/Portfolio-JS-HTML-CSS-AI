@@ -154,6 +154,10 @@ export function BlogStudioWorkspace({ persistent = false }: { persistent?: boole
       <p>{persistent ? "Saved drafts are private. Switching tabs preserves unsaved edits after a successful access recheck. Save manually or enable Autosave. Reloading, closing the page or losing access can discard unsaved edits. " + (publishing ? "Publication controls are available for saved text articles." : "Publishing is not enabled.")  : "Drafts are temporary and held in memory only. Switching tabs preserves edits after a successful access recheck. Reloading, closing the page or losing access discards them. No saving or publishing yet."}</p></div>
       <span className="studio-state" role="status">{persistent ? (publicationLocked ? "Publication request pending" : store.busy ? "Saving or loading…" : dirty ? "Unsaved changes" : drafts.length ? "All drafts saved" : "No saved drafts") : (drafts.length ? "Unsaved local drafts" : "No local drafts")}</span>
     </div>
+    {import.meta.env.VITE_ENABLE_BLOG_PHOTOS === "true" && <div className="studio-photo-entry">
+      <div><h3>Prepare photos</h3><p className="studio-hint">Compress a batch of photos, preview the JPEGs and download them. {localMediaUploadEnabled() ? "Private uploads are available in isolated local testing." : "No photo upload or article insertion in this preparation step."}</p></div>
+      <a className="button secondary" href="#studio-photo-preparation">Open photo preparation</a>
+    </div>}
     {draft && persistent && <section className="studio-command-bar" id="studio-save-publish" aria-label="Save and publish">
           {persistent && <div className="studio-save-panel"><h4>1. Save your draft</h4>
             <div className="studio-actions"><button className="button primary studio-save-button" type="button" disabled={editingLocked || !store.isDirty(draft) && !currentFailure || currentFailure?.kind === "conflict"} onClick={() => { void store.save(draft, true); setHistory(null); }}>Save draft</button>
