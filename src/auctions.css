@@ -11,3 +11,12 @@
 .auction-table td:nth-child(3), .auction-table td:nth-child(5), .auction-table td:nth-child(7) { min-width: 170px; }
 .auction-note { font-size: .875rem; opacity: .85; max-width: 80ch; }
 .auction-table-wrap:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+
+.cargo-calculator { margin-top: 2.5rem; border-top: 1px solid currentColor; padding-top: 1.5rem; text-align: left; }
+.cargo-fields, .cargo-results { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 190px),1fr)); gap: 1rem; margin-block: 1rem; }
+.cargo-fields label { display: grid; gap: .35rem; align-content: start; }
+.cargo-fields input, .cargo-fields select { min-width: 0; width: 100%; font: inherit; padding: .6rem; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: .4rem; }
+.cargo-options { display: flex; flex-wrap: wrap; gap: 1rem; }
+.cargo-vehicle { padding: 1rem; border: 1px solid color-mix(in srgb,currentColor 25%,transparent); border-radius: .75rem; min-width: 0; }
+.cargo-vehicle summary { cursor: pointer; margin-top: 1rem; }
+.cargo-vehicle h3 { margin: 0 0 .5rem; }

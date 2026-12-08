@@ -6,6 +6,7 @@ import { getSupabase } from "../lib/supabase";
 import { useTheme } from "../hooks/useTheme";
 import { Drawer } from "./Drawer";
 import { Icon } from "./Icon";
+import { CargoCalculator } from "./CargoCalculator";
 
 type Auction = { id: string; name: string; website: string; description: string; location: string | null; address: string | null; distance: string | null; category: string | null; buyer_premium: string | null };
 type Directory = { state: "loading" | "denied" | "error" } | { state: "ready"; rows: Auction[] };
@@ -63,6 +64,7 @@ function AuctionDirectory({ userId }: { userId: string }) {
       <tbody>{rows.map(row => { const href = auctionWebsite(row.website); return <tr key={row.id}><th scope="row">{row.name}</th><td>{row.location ?? "—"}</td><td>{row.address ?? "—"}</td><td>{row.distance ?? "—"}</td><td>{row.category ?? "—"}</td><td>{row.buyer_premium ?? "—"}</td><td>{row.description || "—"}</td><td>{href ? <a href={href} target="_blank" rel="noopener noreferrer">Open website <span aria-hidden="true">↗</span></a> : "Unavailable"}</td></tr>; })}</tbody>
     </table></div>
     {rows.length === 0 && <p>{directory.rows.length ? "No matching auctions." : "No approved auctions yet."}</p>}
+    <CargoCalculator />
   </>;
 }
 
