@@ -30,6 +30,9 @@ test("selects 105 photos locally, policy confirmation, mobile layout, target val
   await session(page,true);
   const panel = page.getByRole("region",{ name:"Photo preparation" });
   await expect(panel).toBeVisible();
+  await expect(page.getByRole("link",{name:"Open photo preparation"})).toHaveAttribute("href","#studio-photo-preparation");
+  await expect(panel.getByText("On-device only · No uploads")).toBeVisible();
+  await expect(panel.getByRole("button",{name:"Store JPEG"})).toHaveCount(0);
   const base64 = await page.evaluate(() => {
     const canvas = document.createElement("canvas"); canvas.width = 96; canvas.height = 96;
     const ctx = canvas.getContext("2d")!; ctx.fillStyle = "steelblue"; ctx.fillRect(0,0,96,96);

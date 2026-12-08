@@ -138,15 +138,17 @@ export function StudioPhotoPanel() {
     if (previewId === id) setPreviewId(null);
   }
   const locked = busy || zipping || uploading !== null;
-  return <section className="studio-panel studio-photos" aria-label="Photo preparation">
-    <div className="studio-panel-heading"><div><p className="eyebrow">Phase 3C / Local media preparation</p><h3>Photo compression</h3></div>
-      <span className="studio-state">{uploadEnabled ? "Isolated staging uploads" : "No uploads"}</span></div>
+  return <section id="studio-photo-preparation" className="studio-panel studio-photos" aria-label="Photo preparation">
+    <div className="studio-panel-heading"><div><p className="eyebrow">Photo workflow / Step 1</p><h3>Photo compression</h3></div>
+      <span className="studio-state">{uploadEnabled ? "Isolated staging uploads" : "On-device only · No uploads"}</span></div>
     <p className="studio-hint">Select up to 300 photos, 25 MiB each and 1 GiB total. On iPhone, try batches of 50–100. Results remain in memory; download before leaving or an access recheck. JPEG output removes original metadata, flattens transparency on white and uses a still frame for animations. HEIC support depends on the browser.</p>
+    <p className="studio-hint">1. Choose photos. 2. Set the maximum JPEG size and confirm the rules. 3. Compress, preview and download the ready images.</p>
     <label>Choose photos<input type="file" multiple accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/avif,image/gif,image/bmp,image/tiff,.heic,.heif"
       disabled={locked} onChange={event => { choose(Array.from(event.currentTarget.files ?? [])); event.currentTarget.value = ""; }}/></label>
     <div className="studio-photo-controls"><label>Max size per photo (KB)<input type="number" min={20} max={5000} step={1} inputMode="numeric"
       value={target} disabled={locked || ready.length > 0} onChange={event => { setTarget(event.target.value); clearZip(); }}/></label>
       <button type="button" disabled={locked || !items.length} onClick={() => choose([])}>Clear photo batch</button></div>
+    <p className="studio-hint">300 KB is a starting point for blog photos. A lower target can reduce detail or dimensions.</p>
     {ready.length > 0 && <p className="studio-hint">Target is locked while ready files exist. Clear the batch or remove ready files to change it.</p>}
     <label className="studio-autosave"><input type="checkbox" checked={confirmed} disabled={locked || !items.length} onChange={event => setConfirmed(event.target.checked)}/>
       I confirm I have the right to use these photos and accept the prohibited-content rules.</label>
@@ -162,6 +164,7 @@ export function StudioPhotoPanel() {
       <progress aria-label="Photo processing progress" max={Math.max(items.length,1)} value={finished}/>
       {message && <p>{message}</p>}</div>
     {ready.length > 0 && <div className="studio-save-panel"><p><strong>Ready:</strong> {formatBytes(readySourceBytes)} → {formatBytes(outputBytes)} (JPEG)</p>
+      <p className="studio-hint">{ready.length} compressed photo(s) · {readySourceBytes ? Math.max(0, Math.round((1 - outputBytes / readySourceBytes) * 100)) : 0}% smaller (ready files only). {uploadEnabled ? "Store explicitly to use the local library." : "Download the JPEGs or ZIP; nothing is saved to the website."}</p>
       <button type="button" disabled={locked} onClick={() => void prepareZip()}>{zipping ? "Preparing ZIP…" : "Prepare ZIP"}</button>
       {zipUrl && <a className="button secondary" href={zipUrl} download="blog-photos.zip">Download ZIP</a>}</div>}
     {preview && previewUrl && <figure className="studio-photo-preview"><img src={previewUrl} alt={"Compressed preview: " + preview.outputName} width={preview.width} height={preview.height}/>
