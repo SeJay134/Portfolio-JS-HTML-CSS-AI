@@ -29,7 +29,7 @@ export function Drawer({
   active?: SectionId;
   sectionHrefPrefix?: string;
   activeTool?: "photo" | "converter";
-  activePage?: "blog";
+  activePage?: "blog" | "auctions";
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -112,6 +112,13 @@ export function Drawer({
             <a href="/blog/" aria-current={activePage === "blog" ? "page" : undefined}>
               <span className="nav-number">09</span>
               Blog
+              <Icon name="arrow" />
+            </a>
+          </li>
+          <li>
+            <a href="/auctions/" aria-current={activePage === "auctions" ? "page" : undefined}>
+              <span className="nav-number">10</span>
+              Auctions
               <Icon name="arrow" />
             </a>
           </li>

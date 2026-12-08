@@ -13,6 +13,7 @@ const ALLOWED_PATHS = new Set([
   "/tools/file-converter/",
   "/blog/",
   "/admin/blog/",
+  "/auctions/",
 ]);
 
 export function safeReturnPath(candidate: unknown): string {
