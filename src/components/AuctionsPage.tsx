@@ -18,6 +18,19 @@ export function auctionWebsite(value: string): string | null {
   } catch { return null; }
 }
 
+function AuctionLink({ auction }: { auction: Auction }) {
+  const href = auctionWebsite(auction.website);
+  return <div className="auction-link-cell">
+    <strong>{auction.name}</strong>
+    {href ? <a href={href} target="_blank" rel="noopener noreferrer" aria-label={`Open ${auction.name} website (new tab)`}>Open website <span aria-hidden="true">↗</span></a> : <span>Website unavailable</span>}
+  </div>;
+}
+
+function AuctionCategories({ value }: { value: string | null }) {
+  const categories = (value ?? "").split(";").map(category => category.trim()).filter(Boolean);
+  return categories.length ? <span className="auction-categories">{categories.map((category, index) => <span key={index}>{category}</span>)}</span> : <>—</>;
+}
+
 function AuctionDirectory({ userId }: { userId: string }) {
   const [directory, setDirectory] = useState<Directory>({ state: "loading" });
   const [attempt, setAttempt] = useState(0);
@@ -59,10 +72,25 @@ function AuctionDirectory({ userId }: { userId: string }) {
     <label className="auction-search">Search auctions<input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Name, location or category" /></label>
     <p role="status">{rows.length} of {directory.rows.length} approved auctions</p>
     <p className="auction-note">Distances are approximate driving miles from central Charlotte, NC. Confirm pickup address, buyer’s premium and additional fees in each auction’s terms before bidding. A dash means details are not verified or vary by sale.</p>
-    <div className="auction-table-wrap" tabIndex={0} role="region" aria-label="Auction directory table"><table className="auction-table">
-      <thead><tr><th scope="col">Auction</th><th scope="col">Location</th><th scope="col">Address</th><th scope="col">Distance</th><th scope="col">Category</th><th scope="col">Buyer’s Premium</th><th scope="col">Description</th><th scope="col">Website</th></tr></thead>
-      <tbody>{rows.map(row => { const href = auctionWebsite(row.website); return <tr key={row.id}><th scope="row">{row.name}</th><td>{row.location ?? "—"}</td><td>{row.address ?? "—"}</td><td>{row.distance ?? "—"}</td><td>{row.category ?? "—"}</td><td>{row.buyer_premium ?? "—"}</td><td>{row.description || "—"}</td><td>{href ? <a href={href} target="_blank" rel="noopener noreferrer">Open website <span aria-hidden="true">↗</span></a> : "Unavailable"}</td></tr>; })}</tbody>
-    </table></div>
+    {rows.length > 0 && <>
+      <div className="auction-table-wrap" tabIndex={0} role="region" aria-label="Auction directory table"><table className="auction-table">
+        <thead><tr><th scope="col">Auction / Website</th><th scope="col">Location / Address</th><th scope="col">Distance</th><th scope="col">Category</th><th scope="col">Buyer’s Premium</th><th scope="col">Description</th></tr></thead>
+        <tbody>{rows.map(row => <tr key={row.id}>
+          <th scope="row"><AuctionLink auction={row} /></th>
+          <td>{row.location ?? "—"}{row.address && <span className="auction-address">{row.address}</span>}</td>
+          <td>{row.distance ?? "—"}</td><td><AuctionCategories value={row.category} /></td>
+          <td>{row.buyer_premium ?? "—"}</td><td>{row.description || "—"}</td>
+        </tr>)}</tbody>
+      </table></div>
+      <ul className="auction-mobile-list" aria-label="Approved auctions">{rows.map(row => <li key={row.id} className="auction-mobile-card">
+        <AuctionLink auction={row} />
+        <p className="auction-mobile-location">{row.location ?? "Location varies"}{row.distance && <span> · {row.distance}</span>}</p>
+        {row.address && <p className="auction-address">{row.address}</p>}
+        <AuctionCategories value={row.category} />
+        <p className="auction-mobile-fee"><strong>Buyer’s Premium:</strong> {row.buyer_premium ?? "Check sale terms"}</p>
+        {row.description && <p className="auction-mobile-description">{row.description}</p>}
+      </li>)}</ul>
+    </>}
     {rows.length === 0 && <p>{directory.rows.length ? "No matching auctions." : "No approved auctions yet."}</p>}
     <CargoCalculator />
   </>;

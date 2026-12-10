@@ -20,3 +20,27 @@
 .cargo-vehicle { padding: 1rem; border: 1px solid color-mix(in srgb,currentColor 25%,transparent); border-radius: .75rem; min-width: 0; }
 .cargo-vehicle summary { cursor: pointer; margin-top: 1rem; }
 .cargo-vehicle h3 { margin: 0 0 .5rem; }
+
+/* Keep links visible beside auction names; use a dedicated mobile layout. */
+.auction-table { min-width: 860px; }
+.auction-table th, .auction-table td { min-width: 0; }
+.auction-table td:nth-child(3), .auction-table td:nth-child(5), .auction-table td:nth-child(7) { min-width: 0; }
+.auction-table th:first-child { min-width: 155px; }
+.auction-table td:nth-child(2), .auction-table td:nth-child(4), .auction-table td:nth-child(6) { min-width: 145px; }
+.auction-table thead { background: color-mix(in srgb,currentColor 6%,transparent); }
+.auction-table tbody tr:hover { background: color-mix(in srgb,currentColor 4%,transparent); }
+.auction-link-cell { display: grid; gap: .4rem; align-items: start; }
+.auction-link-cell a { width: fit-content; font-size: .9rem; text-decoration: underline; text-underline-offset: 3px; }
+.auction-address { display: block; font-size: .85rem; opacity: .85; margin-top: .25rem; overflow-wrap: anywhere; }
+.auction-categories { display: flex; flex-wrap: wrap; gap: .25rem; }
+.auction-categories > span { border: 1px solid color-mix(in srgb,currentColor 20%,transparent); border-radius: .4rem; font-size: .78rem; padding: .15rem .4rem; }
+.auction-mobile-list { display: none; }
+@media (max-width: 900px) {
+  .auction-table-wrap { display: none; }
+  .auction-mobile-list { display: grid; gap: .8rem; padding: 0; margin: 1rem 0; list-style: none; text-align: left; }
+  .auction-mobile-card { min-width: 0; padding: 1rem; border: 1px solid color-mix(in srgb,currentColor 25%,transparent); border-radius: .75rem; }
+  .auction-mobile-card p { margin: .5rem 0; overflow-wrap: anywhere; }
+  .auction-mobile-card .auction-categories { margin: .65rem 0; }
+  .auction-mobile-card .auction-link-cell a { display: inline-flex; align-items: center; min-height: 44px; }
+  .auction-mobile-description, .auction-mobile-fee { font-size: .9rem; }
+}
