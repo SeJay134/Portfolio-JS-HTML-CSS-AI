@@ -412,6 +412,19 @@ export default function App() {
               </article>
             ))}
           </div>
+          <article className="skill-card" aria-labelledby="qa-lab-title">
+            <p className="eyebrow">Quality engineering</p>
+            <h3 id="qa-lab-title">QA Automation Lab</h3>
+            <p>Explore browser automation, BDD and an interactive testing playground.</p>
+            <ul className="tags">
+              <li>Playwright</li>
+              <li>Selenium</li>
+              <li>Cucumber</li>
+            </ul>
+            <a className="button primary" href="/qa-lab/">
+              Explore QA Lab <Icon name="arrow" />
+            </a>
+          </article>
         </section>
         <section
           id="Experience"
