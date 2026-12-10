@@ -382,6 +382,13 @@ export default function App() {
           </a>
         </div>
         <Projects />
+        <section className="section" aria-labelledby="qa-lab-title">
+          <div className="section-heading">
+            <div><p className="eyebrow">Quality engineering</p><h2 id="qa-lab-title">QA Automation Lab</h2></div>
+            <p>Explore browser automation, BDD and an interactive testing playground.</p>
+          </div>
+          <a className="button primary" href="/qa-lab/">Explore QA Lab <Icon name="arrow" /></a>
+        </section>
         <Collaborations />
         <section id="Skills" tabIndex={-1} className="section">
           <div className="section-heading">
