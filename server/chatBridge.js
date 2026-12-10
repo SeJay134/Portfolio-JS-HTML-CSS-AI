@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "node:crypto";
 import { googleAuthRequired, verifyGoogleUser } from "./authGuard.js";
 
 // Only server-side Vercel Functions import this module.
@@ -46,7 +47,7 @@ async function forward(endpoint, req, res, body, deadline) {
   });
   try {
     const response = await fetch(`${upstream.origin}/${endpoint}`, {
-      method: endpoint === "chat" ? "POST" : "GET",
+      method: body ? "POST" : "GET",
       redirect: "error",
       headers: {
         "X-Local-API-Key": upstream.key,
@@ -69,6 +70,16 @@ async function forward(endpoint, req, res, body, deadline) {
       return json(res, 200, {
         status: result?.status === "ready" ? "ready" : "offline"
       });
+    }
+    if (endpoint === "models") {
+      if (typeof result?.chat_ready !== "boolean" || typeof result?.vision_ready !== "boolean")
+        return json(res, 502, { error: "Invalid model status." });
+      return json(res, 200, { chat_ready: result.chat_ready, vision_ready: result.vision_ready });
+    }
+    if (endpoint === "vision") {
+      if (typeof result?.text !== "string" || !result.text.trim())
+        return json(res, 502, { error: "Invalid vision response." });
+      return json(res, 200, { text: result.text.slice(0, 10000) });
     }
     if (typeof result?.reply !== "string" || !result.reply.trim())
       return json(res, 502, { error: "Assistant returned an invalid response." });
@@ -103,4 +114,36 @@ export async function chatHandler(req, res) {
 export async function readyHandler(req, res) {
   if (req.method !== "GET") return json(res, 405, { error: "Method not allowed." });
   return forward("ready", req, res, null, 4500);
+}
+
+export async function modelsHandler(req, res) {
+  if (req.method !== "GET") return json(res, 405, { error: "Method not allowed." });
+  return forward("models", req, res, null, 4500);
+}
+
+// Owner-only diagnostics: independent secret, never reuse the Flask relay key.
+// Fail closed until explicitly configured in server-side Vercel settings.
+export async function visionHandler(req, res) {
+  if (req.method !== "POST") return json(res, 405, { error: "Method not allowed." });
+  const key = process.env.VISION_DIAGNOSTICS_KEY;
+  if (!key || key.length < 32 || key === process.env.LOCAL_FLASK_API_KEY)
+    return json(res, 503, { error: "Vision diagnostics are not configured." });
+  const supplied = req.headers?.authorization;
+  const expected = Buffer.from("Bearer " + key);
+  const actual = typeof supplied === "string" ? Buffer.from(supplied) : Buffer.alloc(0);
+  if (actual.length !== expected.length || !timingSafeEqual(actual, expected))
+    return json(res, 401, { error: "Unauthorized." });
+  if (Number(req.headers?.["content-length"] || 0) > 1024 * 1024)
+    return json(res, 413, { error: "Image is too large." });
+  let body = req.body;
+  if (typeof body === "string") {
+    if (Buffer.byteLength(body) > 1024 * 1024)
+      return json(res, 413, { error: "Image is too large." });
+    try { body = JSON.parse(body); } catch { body = null; }
+  }
+  const image = body?.image;
+  if (typeof image !== "string" || !image || image.length > 1000000 ||
+      image.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(image))
+    return json(res, 400, { error: "Provide a base64 PNG image." });
+  return forward("vision", req, res, { image }, 125000);
 }
