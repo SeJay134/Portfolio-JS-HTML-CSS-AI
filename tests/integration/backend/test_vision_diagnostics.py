@@ -1,8 +1,8 @@
 import base64
 import pytest
-from llm.app import create_app
+from llm.app import create_app, LocalPortfolioService
 
-PNG = base64.b64encode(bytes.fromhex("89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de")).decode()
+PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII="
 KEY = "test-only-local-api-key-0123456789"
 
 class Service:
@@ -30,3 +30,15 @@ def test_status_and_vision(client):
 @pytest.mark.parametrize("image", ["not base64", "", "YWJj", None])
 def test_invalid_image(client, image):
     assert client.post("/vision", headers={"X-Local-API-Key": KEY}, json={"image": image}).status_code == 400
+
+def test_vision_model_call_is_isolated():
+    from unittest.mock import Mock
+    service = LocalPortfolioService.__new__(LocalPortfolioService)
+    service.vision_model = "qwen3.5:4b"
+    service.client = Mock()
+    service.client.chat.return_value = {"message": {"content": "123.45"}}
+    assert service.read_image(PNG) == "123.45"
+    params = service.client.chat.call_args.kwargs
+    assert params["model"] == "qwen3.5:4b"
+    assert params["think"] is False
+    assert params["messages"][1]["images"] == [base64.b64decode(PNG)]
