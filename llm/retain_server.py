@@ -63,7 +63,8 @@ def create_app(config=None):
     app=Flask(__name__,static_folder=None)
     app.config.update(MAX_CONTENT_LENGTH=2500000,RETAIN_API_KEY=os.getenv("RETAIN_API_KEY",""),TRUSTED_HOSTS=[x.strip() for x in os.getenv("RETAIN_TRUSTED_HOSTS","localhost,127.0.0.1").split(",") if x.strip()])
     if config: app.config.update(config)
-    limiter=Limiter(lambda:"retain-global",app=app,default_limits=["90/minute"])
+    limiter=Limiter(lambda:"retain-global",app=app,default_limits=["90/minute"],storage_uri="memory://")
+    app.extensions["retain_limiter"] = limiter
     gate=threading.BoundedSemaphore(1)
 
     @app.before_request

@@ -49,7 +49,7 @@ export function RetainTestingPage(){
   const abort=useRef<AbortController|null>(null);
   const menuButton=useRef<HTMLButtonElement>(null);
   useEffect(()=>()=>abort.current?.abort(),[]);
-  const reviewed=rows.filter(r=>r.reviewed&&titleMatches(r.title)&&!r.error&&!validateValues(r.values).length);
+  const reviewed=rows.filter(r=>r.reviewed&&titleMatches(r.title)&&!r.error&&!validateValues(r.values).length&&Object.values(r.values).some(v=>v.trim()));
   function choose(items:FileList|null){if(busy)return;const list=Array.from(items||[]);const valid=list.filter(accepted).slice(0,30);setFiles(valid);setRows([]);setConfirmed(false);setMessage(list.length!==valid.length?"Unsupported or oversized files omitted; maximum 30 photos.":"");}
   function edit(i:number,k:Field,value:string){
     setRows(old=>old.map((r,j)=>{if(j!==i)return r;const values={...r.values,[k]:value};if(k==="pallet_number"||k==="film_type")values.formula=formulaFor(values.pallet_number,values.film_type,formulas);return {...r,values,reviewed:false};}));
@@ -126,7 +126,7 @@ export function RetainTestingPage(){
           {missing.length>0&&<p className="compressor-warning">Blank fields: {missing.join(", ")}. Confirm only if blanks are intentional.</p>}
           {issues.length>0&&<p className="compressor-warning">{issues.join(" ")}</p>}
           {r.error&&titleMatches(r.title)&&<button className="button secondary" disabled={busy||issues.length>0} onClick={()=>setRows(old=>old.map((x,j)=>i===j?{...x,error:"",reviewed:false}:x))}>I corrected the failed zones</button>}
-          <label className="retain-confirm"><input type="checkbox" disabled={busy||!!r.error||!titleMatches(r.title)||issues.length>0} checked={r.reviewed} onChange={e=>setRows(old=>old.map((x,j)=>i===j?{...x,reviewed:e.target.checked}:x))}/> I verified this report against the original, including any blank fields.</label>
+          <label className="retain-confirm"><input type="checkbox" disabled={busy||!!r.error||!titleMatches(r.title)||issues.length>0||!Object.values(r.values).some(v=>v.trim())} checked={r.reviewed} onChange={e=>setRows(old=>old.map((x,j)=>i===j?{...x,reviewed:e.target.checked}:x))}/> I verified this report against the original, including any blank fields.</label>
         </article>;
       })}</section>
     </main>

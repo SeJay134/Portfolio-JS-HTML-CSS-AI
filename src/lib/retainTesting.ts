@@ -39,7 +39,7 @@ export function validateValues(v: Values): string[] {
       else if(k==="time") timeSerial(s);
       else if(numeric.has(k) && (!/^\d+(?:\.\d+)?$/.test(s) || !Number.isFinite(Number(s)) || (k==="gauge" && !Number.isInteger(Number(s))))) throw Error("Invalid numeric value.");
       else if(k==="pallet_number" && !/^P[0-9]+$/i.test(s)) throw Error("Expected a P-prefixed numeric pallet.");
-      else if(s.length>100 || /[\u0000-\u001f\u007f]/.test(s)) throw Error("Invalid text.");
+      else if(s.length>100 || [...s].some(c=>c.charCodeAt(0)<32||c.charCodeAt(0)===127)) throw Error("Invalid text.");
     } catch(e) { issues.push(label+": "+(e instanceof Error?e.message:"Invalid value.")); }
   }
   return issues;
