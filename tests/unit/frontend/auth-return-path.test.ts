@@ -12,6 +12,8 @@ describe("OAuth return path", () => {
     ["/tools/photo-compressor", "/tools/photo-compressor/"],
     ["/tools/photo-compressor/", "/tools/photo-compressor/"],
     ["/tools/file-converter/", "/tools/file-converter/"],
+    ["/tools/retain-testing", "/tools/retain-testing/"],
+    ["/tools/retain-testing/", "/tools/retain-testing/"],
     ["/blog", "/blog/"],
     ["/blog/", "/blog/"],
     ["/admin/blog", "/admin/blog/"],

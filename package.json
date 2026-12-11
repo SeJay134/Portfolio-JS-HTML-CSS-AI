@@ -17,7 +17,8 @@
     "lint": "eslint src scripts/prerender.tsx vite.config.ts playwright.config.ts tests",
     "format": "prettier --write src scripts tests *.ts *.json *.md .github/workflows/ci.yml",
     "test:chat-dev": "playwright test --config playwright.chat.config.ts",
-    "test:chat-hydration": "playwright test --config playwright.public-chat.config.ts"
+    "test:chat-hydration": "playwright test --config playwright.public-chat.config.ts",
+    "dev:retain": "node scripts/dev-retain.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.49.0",

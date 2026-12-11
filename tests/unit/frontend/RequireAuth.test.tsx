@@ -25,6 +25,16 @@ describe("feature-flagged tool access", () => {
     expect(screen.queryByText("Protected converter")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Continue with Google" })).toBeInTheDocument();
   });
+  it("never bypasses mandatory Retain sign-in when the global flag is off", () => {
+    vi.stubEnv("VITE_ENABLE_GOOGLE_AUTH", "false");
+    mockedAuth.mockReturnValue({
+      status: "unauthenticated", user: null, authRevision: 0,
+      signInWithGoogle: vi.fn(), signOut: vi.fn(),
+    });
+    render(<RequireAuth required toolName="Retain Testing"><p>Private report uploader</p></RequireAuth>);
+    expect(screen.queryByText("Private report uploader")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Continue with Google" })).toBeInTheDocument();
+  });
   it("mounts the tool for a signed-in user", () => {
     vi.stubEnv("VITE_ENABLE_GOOGLE_AUTH", "true");
     mockedAuth.mockReturnValue({

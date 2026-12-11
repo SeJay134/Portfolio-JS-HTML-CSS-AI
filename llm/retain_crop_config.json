@@ -1,0 +1,122 @@
+{
+  "title": "Highlight Ultimate Test Plot",
+  "size": [
+    1400,
+    1080
+  ],
+  "default_corners": [
+    [
+      0.055,
+      0.027
+    ],
+    [
+      0.934,
+      0.034
+    ],
+    [
+      0.935,
+      0.94
+    ],
+    [
+      0.033,
+      0.927
+    ]
+  ],
+  "zones": [
+    {
+      "id": "title",
+      "box": [
+        0.15,
+        0.006,
+        0.62,
+        0.061
+      ],
+      "keys": [
+        "document_type"
+      ],
+      "prompt": "Read the document title exactly as printed."
+    },
+    {
+      "id": "date_time",
+      "box": [
+        0.733,
+        0.1,
+        0.994,
+        0.174
+      ],
+      "keys": [
+        "date",
+        "time"
+      ],
+      "prompt": "Read printed date and time. Return date as YYYY-MM-DD and time as 24-hour HH:MM:SS; do not infer missing values."
+    },
+    {
+      "id": "film_type",
+      "box": [
+        0.733,
+        0.486,
+        0.994,
+        0.552
+      ],
+      "keys": [
+        "film_type"
+      ],
+      "prompt": "Read the film type code exactly, preserving letters and digits."
+    },
+    {
+      "id": "gauge",
+      "box": [
+        0.733,
+        0.578,
+        0.994,
+        0.645
+      ],
+      "keys": [
+        "gauge"
+      ],
+      "prompt": "Read the printed film thickness number exactly."
+    },
+    {
+      "id": "stretch",
+      "box": [
+        0.065,
+        0.097,
+        0.393,
+        0.154
+      ],
+      "keys": [
+        "stretch_percent"
+      ],
+      "prompt": "Read the numeric value next to Stretch Percent. Preserve decimal digits exactly."
+    },
+    {
+      "id": "forces",
+      "box": [
+        0.055,
+        0.573,
+        0.382,
+        0.698
+      ],
+      "keys": [
+        "unwind_force",
+        "stretch_force",
+        "take_up_force"
+      ],
+      "prompt": "Read the three printed numeric values in order: Unwind Force, Stretch Force, Take-Up Force. Preserve decimal digits exactly."
+    },
+    {
+      "id": "handwriting",
+      "box": [
+        0.767,
+        0.704,
+        0.993,
+        0.821
+      ],
+      "keys": [
+        "pallet_number",
+        "cling"
+      ],
+      "prompt": "Transcribe only the handwritten pallet identifier beginning with P and the handwritten number next to Cling. Never complete a partial identifier or guess unclear digits."
+    }
+  ]
+}

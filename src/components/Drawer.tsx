@@ -28,7 +28,7 @@ export function Drawer({
   onNavigate?: (id: SectionId) => void;
   active?: SectionId;
   sectionHrefPrefix?: string;
-  activeTool?: "photo" | "converter";
+  activeTool?: "photo" | "converter" | "retain";
   activePage?: "blog" | "auctions";
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -119,6 +119,13 @@ export function Drawer({
             <a href="/auctions/" aria-current={activePage === "auctions" ? "page" : undefined}>
               <span className="nav-number">10</span>
               Auctions
+              <Icon name="arrow" />
+            </a>
+          </li>
+          <li>
+            <a href="/tools/retain-testing/" aria-current={activeTool === "retain" ? "page" : undefined}>
+              <span className="nav-number">11</span>
+              Retain Testing
               <Icon name="arrow" />
             </a>
           </li>
