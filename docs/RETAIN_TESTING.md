@@ -4,7 +4,7 @@ Route: `/tools/retain-testing/`. It uses the existing Google OAuth return flow a
 
 ## Main development workflow: existing VS Code project (recommended)
 
-Switch to `feat/retain-testing-tool` in the existing checkout (save any uncommitted work first). Keep the same Node dependencies, Python environment and Ollama model. No standalone app, ZIP installer or second checkout is required.
+Use the current reviewed branch in the existing checkout (save any uncommitted work first). Keep the same Node dependencies, Python environment and Ollama model. No standalone app, ZIP installer or second checkout is required.
 
 The ignored `.env.local` needs the existing `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` plus `RETAIN_ALLOWED_EMAILS` (your approved Google email). The existing Supabase project must permit the exact development callback `http://127.0.0.1:5001/auth/callback/`. If not, add only that callback to the project's redirect allowlist. Never use a service-role key.
 
@@ -18,9 +18,18 @@ Run `START-RETAIN-LOCAL.bat` from the checkout. It creates a separate Python 3.1
 
 Select Title crop only and test the existing title-test.png, then select Full report with test.jpg and preview all seven crops before recognition. Record elapsed time and compare actual values with the printed document. Multiple files are processed sequentially. Download diagnostic JSON for review. This page is for model and server validation only; the Portfolio Google gate and XLSX/ZIP export remain in the Portfolio frontend.
 
-## Deployment on the weak Windows machine
+## Hosted use: one computer, one ngrok tunnel (recommended)
 
-Retain uses its own loopback service and ngrok tunnel, so the PC2 chat service and its existing model are not changed. Keep Ollama bound to loopback.
+Both AI tools run on whichever computer is active. Use the existing project, Python environment, public-only chat settings and ngrok account/domain. No second tunnel and no LAN connection between computers are needed.
+
+1. Stop the combined local development launcher and the previous chat Flask listener on port 5002. Keep Ollama running, with the configured chat model and qwen3.5:4b available. Preserve the existing chat key, PUBLIC_ONLY_MODE=true, REQUIRE_API_KEY=true, TRUSTED_HOSTS (including the existing ngrok hostname), and other chat settings in the ignored .env file. Set a separate persistent RETAIN_API_KEY there (at least 32 random characters). Do not share or commit either key.
+2. In the existing VS Code Python environment run `python -m llm.gateway`. It mounts the two existing Flask applications on one port (LOCAL_API_PORT, default 5002). Chat `/chat`, `/ready`, `/health` keep their existing paths. Retain `/retain/ready`, `/retain/prepare`, `/retain/extract` uses its separate key, request size and rate limits. Both share one model generation gate to protect a weak computer. Only the public-only chat configuration can start this gateway. If you need independent local development, stop this hosted process first and use `npm run dev:retain` as before.
+3. Keep the existing ngrok tunnel forwarding to port 5002, or restart the same existing ngrok command/account/domain on the active machine. Do not expose Vite or Ollama. To move to another PC, stop the old gateway and tunnel, copy the ignored settings securely and start the same commands there with the same reserved/account dev domain. Install models/dependencies as needed.
+4. In Vercel Production set only `RETAIN_API_KEY` (same as Flask) and `RETAIN_ALLOWED_EMAILS` (approved Google addresses). Keep `NGROK_TUNNEL_ORIGIN` and `LOCAL_FLASK_API_KEY` unchanged. Do not set `RETAIN_TUNNEL_ORIGIN` for the shared gateway; remove a stale separate override if present. Redeploy after changing settings. Verify chat readiness first, then Google login and one full report through the production Retain page. If chat or Retain fails, stop the gateway and restart the original chat server; the chat URL is unchanged.
+
+## Alternative: separate dedicated Retain tunnel (optional)
+
+For a deployment on two independent hosts, Retain can still use its own loopback service and explicit ngrok tunnel. Keep Ollama bound to loopback.
 
 1. Check out this branch/revision on the weak computer, use Python 3.11/3.12 and a venv, install `python -m pip install -r requirements-retain.txt`. Existing Ollama model: `qwen3.5:4b`.
 2. In a PowerShell session set a new random secret of at least 32 characters in `$env:RETAIN_API_KEY`. Do not commit or paste it in chat. Start a separate ngrok HTTPS tunnel to port 8765 (e.g. `ngrok http 8765`), then set `$env:RETAIN_TRUSTED_HOSTS="localhost,127.0.0.1,<assigned ngrok hostname>"`. Launch `waitress-serve --listen=127.0.0.1:8765 --threads=4 llm.retain_server:app`. Do not expose Ollama itself. Only the Flask relay is tunneled. Keep PC2 separate.
@@ -34,4 +43,4 @@ Up to 30 images per batch, JPEG/PNG/WebP. Browser resizes to 2000px max edge; or
 
 ## Verification and privacy
 
-The browser uses the existing on-device content screening and policy acknowledgment. This is not a guarantee of safety, and the allowlist is the server-side access boundary. Images travel through the Vercel relay and ngrok to the weak computer; the new service does not intentionally persist report images/results. The service does not load portfolio RAG, access local Excel, or send data to a third-party AI provider. Retain uses a dedicated upstream, not the existing PC2 chat endpoint. Do not commit actual manufacturing photos or workbooks to GitHub. Tests use synthetic fixtures and mocked Ollama and authorization; real device inference requires the running local service and the approved user's Google session.
+The browser uses the existing on-device content screening and policy acknowledgment. This is not a guarantee of safety, and the allowlist is the server-side access boundary. Images travel through the Vercel relay and ngrok to the weak computer; the new service does not intentionally persist report images/results. The Retain application does not load portfolio RAG, access local Excel, or send data to a third-party AI provider. In shared mode it has its own protected routes under the existing tunnel. Do not commit actual manufacturing photos or workbooks to GitHub. Tests use synthetic fixtures and mocked Ollama and authorization; real device inference requires the running local service and the approved user's Google session.

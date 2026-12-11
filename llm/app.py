@@ -185,7 +185,7 @@ class LocalPortfolioService:
         }
 
 
-def create_app(config: dict | None = None, service=None) -> Flask:
+def create_app(config: dict | None = None, service=None, generation_gate=None) -> Flask:
     app = Flask(__name__, static_folder=None)
     app.config.from_mapping(
         MAX_CONTENT_LENGTH=16 * 1024,
@@ -278,7 +278,7 @@ def create_app(config: dict | None = None, service=None) -> Flask:
         default_limits=["60/minute"],
     )
     app.extensions["portfolio_limiter"] = limiter
-    generation_gate = threading.BoundedSemaphore(app.config["MAX_GENERATIONS"])
+    generation_gate = generation_gate if generation_gate is not None else threading.BoundedSemaphore(app.config["MAX_GENERATIONS"])
     service_lock = threading.Lock()
     service_holder = [service]
 

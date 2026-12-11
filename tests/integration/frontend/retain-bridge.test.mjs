@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test, afterEach } from "node:test";
 import { retainHandler } from "../../../server/retainBridge.js";
 const original=globalThis.fetch;
-const keys=["SUPABASE_URL","SUPABASE_PUBLISHABLE_KEY","RETAIN_ALLOWED_EMAILS","RETAIN_API_KEY","RETAIN_TUNNEL_ORIGIN"];
+const keys=["SUPABASE_URL","SUPABASE_PUBLISHABLE_KEY","RETAIN_ALLOWED_EMAILS","RETAIN_API_KEY","RETAIN_TUNNEL_ORIGIN","NGROK_TUNNEL_ORIGIN"];
 const saved=Object.fromEntries(keys.map(k=>[k,process.env[k]]));
 afterEach(()=>{globalThis.fetch=original;for(const k of keys){if(saved[k]===undefined)delete process.env[k];else process.env[k]=saved[k];}});
 function res(){return {status(code){this.code=code;return this;},setHeader(){return this;},json(body){this.body=body;return this;}};}
@@ -35,4 +35,18 @@ test("Authorized relay uses separate server key and rejects arbitrary model/URL"
   assert.equal(calls[0].options.headers["X-Retain-Key"],process.env.RETAIN_API_KEY);
   assert.equal(calls[0].options.headers.Authorization,undefined);
   assert.deepEqual(JSON.parse(calls[0].options.body),{zone:"title",image:"YWJj"});
+});
+
+test("Shared tunnel uses existing ngrok origin with Retain path prefix",async()=>{
+  config();delete process.env.RETAIN_TUNNEL_ORIGIN;
+  process.env.NGROK_TUNNEL_ORIGIN="https://portfolio.ngrok-free.app";
+  const calls=[];globalThis.fetch=async(url,options)=>{
+    if(url.startsWith("https://test.supabase.co"))return mockAuth()(url);
+    calls.push({url,options});return {ok:true,json:async()=>({ready:true})};
+  };
+  const r=res();await retainHandler({method:"GET",headers},r);
+  assert.equal(r.code,200);
+  assert.equal(calls[0].url,"https://portfolio.ngrok-free.app/retain/ready");
+  assert.equal(calls[0].options.headers["X-Retain-Key"],process.env.RETAIN_API_KEY);
+  assert.equal(calls[0].options.headers.Authorization,undefined);
 });

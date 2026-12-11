@@ -7,9 +7,11 @@ function settings(localDev=false){
   // Only the server-side Vite adapter can select this fixed loopback origin.
   if(localDev) return {key,origin:"http://127.0.0.1:8765"};
   try {
-    const u=new URL(process.env.RETAIN_TUNNEL_ORIGIN);
+    // Prefer the existing shared tunnel; preserve an explicitly configured standalone deployment.
+    const dedicated=process.env.RETAIN_TUNNEL_ORIGIN;
+    const u=new URL(dedicated||process.env.NGROK_TUNNEL_ORIGIN);
     if(u.protocol!=="https:" || !/(^|\.)(ngrok-free\.dev|ngrok-free\.app|ngrok\.app|ngrok\.io)$/.test(u.hostname) || u.port || u.username || u.password || u.pathname!=="/" || u.search || u.hash) return null;
-    return {key,origin:u.origin};
+    return {key,origin:u.origin+(dedicated?"":"/retain")};
   } catch {return null;}
 }
 async function handle(req,res,localDev){
