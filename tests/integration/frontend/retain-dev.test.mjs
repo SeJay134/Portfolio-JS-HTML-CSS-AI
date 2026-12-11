@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
+import { createServer, request } from "node:http";
 import process from "node:process";
 import { test } from "node:test";
 import { retainDevMiddleware } from "../../../server/retainDev.js";
@@ -19,19 +19,27 @@ test("production refuses a localhost upstream; local adapter uses fixed loopback
   };
   const server=createServer((req,res)=>retainDevMiddleware(req,res,()=>{res.statusCode=404;res.end();}));
   await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
-  const origin="http://127.0.0.1:"+server.address().port;
+  // Node fetch rewrites the Host header; use raw HTTP for host-bound middleware.
+  const get=(headers)=>new Promise((resolve,reject)=>{
+    const req=request({hostname:"127.0.0.1",port:server.address().port,path:"/api/retain",method:"GET",headers},res=>{
+      let data="";res.setEncoding("utf8");res.on("data",chunk=>data+=chunk);
+      res.on("end",()=>resolve({status:res.statusCode,json:async()=>JSON.parse(data)}));
+      res.on("error",reject);
+    });
+    req.on("error",reject);req.end();
+  });
   const headers={host:"127.0.0.1:5001",authorization:"Bearer abcdefghijklmnopqrstuvwxyz"};
   try{
     const prod={status(code){this.code=code;return this;},setHeader(){return this;},json(body){this.body=body;return this;}};
     await retainHandler({method:"GET",headers},prod);
     assert.equal(prod.code,503);
     assert.equal(calls.length,0);
-    const missing=await original(origin+"/api/retain",{headers:{host:"127.0.0.1:5001"}});
+    const missing=await get({host:"127.0.0.1:5001"});
     assert.equal(missing.status,401);
-    const bad=await original(origin+"/api/retain",{headers:{...headers,origin:"https://untrusted.example"}});
+    const bad=await get({...headers,origin:"https://untrusted.example"});
     assert.equal(bad.status,403);
     assert.equal(calls.length,0);
-    const good=await original(origin+"/api/retain",{headers});
+    const good=await get(headers);
     assert.equal(good.status,200);
     assert.deepEqual(await good.json(),{ready:true});
     assert.equal(calls[0].url,"http://127.0.0.1:8765/ready");
