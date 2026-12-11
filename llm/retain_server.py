@@ -59,13 +59,13 @@ def extract(zone_id,image):
         raise ValueError("Invalid recognition result.")
     return {"values":{k:values[k].strip()[:100] if isinstance(values.get(k),str) else "" for k in keys}}
 
-def create_app(config=None):
+def create_app(config=None, generation_gate=None):
     app=Flask(__name__,static_folder=None)
     app.config.update(MAX_CONTENT_LENGTH=2500000,RETAIN_API_KEY=os.getenv("RETAIN_API_KEY",""),TRUSTED_HOSTS=[x.strip() for x in os.getenv("RETAIN_TRUSTED_HOSTS","localhost,127.0.0.1").split(",") if x.strip()])
     if config: app.config.update(config)
     limiter=Limiter(lambda:"retain-global",app=app,default_limits=["90/minute"],storage_uri="memory://")
     app.extensions["retain_limiter"] = limiter
-    gate=threading.BoundedSemaphore(1)
+    gate=generation_gate if generation_gate is not None else threading.BoundedSemaphore(1)
 
     @app.before_request
     def authorize():
