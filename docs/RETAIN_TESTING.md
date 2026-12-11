@@ -2,7 +2,17 @@
 
 Route: `/tools/retain-testing/`. It uses the existing Google OAuth return flow and a mandatory server-side Google-only, active-profile check. Restrict the production tool to explicitly authorized Google emails because reports may contain confidential manufacturing data. The frontend does not send the Google token to the AI laptop.
 
-## First run: local-only Windows diagnostics
+## Main development workflow: existing VS Code project (recommended)
+
+Switch to `feat/retain-testing-tool` in the existing checkout (save any uncommitted work first). Keep the same Node dependencies, Python environment and Ollama model. No standalone app, ZIP installer or second checkout is required.
+
+The ignored `.env.local` needs the existing `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` plus `RETAIN_ALLOWED_EMAILS` (your approved Google email). The existing Supabase project must permit the exact development callback `http://127.0.0.1:5001/auth/callback/`. If not, add only that callback to the project's redirect allowlist. Never use a service-role key.
+
+Run `npm run dev:retain` in the VS Code terminal. It checks the installed Python dependencies, existing Ollama model and free ports, generates a temporary private Flask key, and starts the same Vite page and the same Flask API used for hosting. Use `http://127.0.0.1:5001/tools/retain-testing/` and sign in with Google. The DEV-only same-origin Node relay forwards to fixed loopback port 8765 and enforces the same Google-only active profile and approved-email checks as production. The browser never gets the Flask key. This mode cannot be enabled in production or through a client request. Ctrl+C stops both processes. If the Python preflight reports missing imports, install only the requirements in the existing venv.
+
+Test `C:\\AI-Test\\test.jpg` first, review the seven crop images and every extracted value, then download and open XLSX and ZIP. Repeat with multiple test photos and an unrelated image. This does not modify the local workbook. Do not tunnel the Vite dev process. After actual model accuracy, export and Google login are verified, stop the combined dev launcher and start the hosted service below with its own persistent secret. Configure the existing Vercel Preview auth variables and the Retain-only tunnel settings; test Preview before merging.
+
+## Optional standalone diagnostics (not required for Portfolio)
 
 Run `START-RETAIN-LOCAL.bat` from the checkout. It creates a separate Python 3.12/3.11 environment, installs the same Flask/OpenCV dependencies, and opens http://127.0.0.1:8765/. Start Ollama first. No tunnel, Google configuration, existing Excel access, or PC2 changes are needed. The diagnostic UI uses the exact production /ready, /prepare and /extract routes through a loopback-only wrapper with a per-process random key. Never tunnel the diagnostic listener. Stop it before starting the hosted Flask server.
 

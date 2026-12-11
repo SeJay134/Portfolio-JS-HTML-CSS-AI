@@ -1,16 +1,18 @@
 import { verifyGoogleUser } from "./authGuard.js";
 const send=(res,status,payload)=>res.status(status).setHeader("Cache-Control","no-store").setHeader("Content-Type","application/json; charset=utf-8").json(payload);
 const zones=new Set(["title","date_time","film_type","gauge","stretch","forces","handwriting"]);
-function settings(){
+function settings(localDev=false){
   const key=process.env.RETAIN_API_KEY;
   if(!key || key.length<32) return null;
+  // Only the server-side Vite adapter can select this fixed loopback origin.
+  if(localDev) return {key,origin:"http://127.0.0.1:8765"};
   try {
     const u=new URL(process.env.RETAIN_TUNNEL_ORIGIN);
     if(u.protocol!=="https:" || !/(^|\.)(ngrok-free\.dev|ngrok-free\.app|ngrok\.app|ngrok\.io)$/.test(u.hostname) || u.port || u.username || u.password || u.pathname!=="/" || u.search || u.hash) return null;
     return {key,origin:u.origin};
   } catch {return null;}
 }
-export async function retainHandler(req,res){
+async function handle(req,res,localDev){
   if(!["GET","POST"].includes(req.method)) return send(res,405,{error:"Method not allowed."});
   // Always require a verified Google-only active account, independent of rollout flags.
   const auth=await verifyGoogleUser(req);
@@ -18,7 +20,7 @@ export async function retainHandler(req,res){
   const allowed=(process.env.RETAIN_ALLOWED_EMAILS||"").split(",").map(x=>x.trim().toLowerCase()).filter(Boolean);
   if(!allowed.length) return send(res,503,{error:"Retain access is not configured."});
   if(!allowed.includes(String(auth.user.email||"").toLowerCase())) return send(res,403,{error:"This account is not authorized for Retain Testing."});
-  const upstream=settings();
+  const upstream=settings(localDev);
   if(!upstream) return send(res,503,{error:"Retain AI server is not configured."});
   let op="ready", body;
   if(req.method==="POST"){
@@ -52,3 +54,7 @@ export async function retainHandler(req,res){
     return send(res,200,{values});
   }catch{return send(res,503,{error:"Retain AI server unavailable or timed out."});}
 }
+
+// Production never accepts a loopback upstream or a client-selected destination.
+export function retainHandler(req,res){return handle(req,res,false);}
+export function retainLocalHandler(req,res){return handle(req,res,true);}
