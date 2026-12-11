@@ -3,11 +3,11 @@ import { GoogleLoginButton } from "./GoogleLoginButton";
 import { useAuth } from "./AuthProvider";
 import { isGoogleAuthEnabled } from "../lib/supabase";
 
-type Props = { toolName: string; children: ReactNode };
+type Props = { toolName: string; children: ReactNode; required?: boolean };
 
 export function RequireAuth(props: Props) {
   // Keep public tools available until Google OAuth configuration is complete.
-  if (!isGoogleAuthEnabled()) return <>{props.children}</>;
+  if (!props.required && !isGoogleAuthEnabled()) return <>{props.children}</>;
   return <AuthenticatedTool {...props} />;
 }
 

@@ -84,6 +84,19 @@
           "value": "no-store"
         }
       ]
+    },
+    {
+      "source": "/tools/retain-testing/:path*",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
     }
   ],
   "functions": {
@@ -92,6 +105,9 @@
     },
     "api/ready.js": {
       "maxDuration": 10
+    },
+    "api/retain.js": {
+      "maxDuration": 130
     }
   },
   "rewrites": [

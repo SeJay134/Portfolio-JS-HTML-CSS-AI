@@ -11,6 +11,7 @@ const ALLOWED_PATHS = new Set([
   "/",
   "/tools/photo-compressor/",
   "/tools/file-converter/",
+  "/tools/retain-testing/",
   "/blog/",
   "/admin/blog/",
   "/auctions/",
