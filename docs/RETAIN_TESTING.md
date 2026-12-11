@@ -2,6 +2,12 @@
 
 Route: `/tools/retain-testing/`. It uses the existing Google OAuth return flow and a mandatory server-side Google-only, active-profile check. Restrict the production tool to explicitly authorized Google emails because reports may contain confidential manufacturing data. The frontend does not send the Google token to the AI laptop.
 
+## First run: local-only Windows diagnostics
+
+Run `START-RETAIN-LOCAL.bat` from the checkout. It creates a separate Python 3.12/3.11 environment, installs the same Flask/OpenCV dependencies, and opens http://127.0.0.1:8765/. Start Ollama first. No tunnel, Google configuration, existing Excel access, or PC2 changes are needed. The diagnostic UI uses the exact production /ready, /prepare and /extract routes through a loopback-only wrapper with a per-process random key. Never tunnel the diagnostic listener. Stop it before starting the hosted Flask server.
+
+Select Title crop only and test the existing title-test.png, then select Full report with test.jpg and preview all seven crops before recognition. Record elapsed time and compare actual values with the printed document. Multiple files are processed sequentially. Download diagnostic JSON for review. This page is for model and server validation only; the Portfolio Google gate and XLSX/ZIP export remain in the Portfolio frontend.
+
 ## Deployment on the weak Windows machine
 
 Retain uses its own loopback service and ngrok tunnel, so the PC2 chat service and its existing model are not changed. Keep Ollama bound to loopback.

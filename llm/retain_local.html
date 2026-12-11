@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Retain Testing — Local diagnostics</title>
+<style nonce="__NONCE__">
+*{box-sizing:border-box}body{margin:0;background:#f4f6f7;color:#192b2e;font:16px system-ui,sans-serif}main{max-width:1050px;margin:auto;padding:28px 20px}header{border-bottom:1px solid #cad4d2;padding-bottom:16px}h1{font-size:clamp(28px,5vw,48px);margin:10px 0}small,.muted{color:#516662}section{background:white;border:1px solid #d8e0de;border-radius:12px;padding:20px;margin:16px 0}label{display:block;margin:10px 0}input,select,button{font:inherit;padding:9px}button{background:#175a48;color:white;border:0;border-radius:6px;cursor:pointer;margin:4px}button:disabled{opacity:.5;cursor:default}#drop{border:2px dashed #839e94;padding:24px;border-radius:8px}#status{white-space:pre-wrap}article{border-top:1px solid #d8e0de;padding:16px 0}img{max-width:100%;max-height:340px;object-fit:contain;background:#e6e6e6}figure{margin:8px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f1f4f4;padding:12px;border-radius:6px}table{border-collapse:collapse;width:100%}td,th{padding:8px;text-align:left;border-bottom:1px solid #d8e0de}#summary{overflow:auto}.actions{display:flex;flex-wrap:wrap;gap:6px}
+</style></head><body><main>
+<header><small>SP. / AI TOOLS / LOCAL DIAGNOSTICS</small><h1>Retain Testing</h1><p>Qwen3.5:4b · seven-zone extraction · same Flask API as Portfolio</p><p class="muted">Loopback-only diagnostic page. Google sign-in and XLSX/ZIP export belong to the Portfolio version, not this test page.</p></header>
+<section><h2>1. Server readiness</h2><button id="ready">Check Ollama</button><p id="connection" role="status">Not checked.</p></section>
+<section><h2>2. Select a test</h2><label>Mode <select id="mode"><option value="full">Full report (seven zones)</option><option value="title">Title crop only</option><option value="forces">Force crop only (three forces)</option><option value="stretch">Stretch crop only</option><option value="handwriting">Handwriting crop only</option><option value="date_time">Date / time crop only</option><option value="film_type">Film type crop only</option><option value="gauge">Gauge crop only</option></select></label>
+<label>Additional rotation for full report <select id="rotation"><option value="0">Auto portrait → landscape</option><option value="90">+90°</option><option value="-90">−90°</option><option value="180">180°</option></select></label>
+<div id="drop"><label for="files">Drop or select JPG / PNG / WebP files</label><input id="files" type="file" accept=".jpg,.jpeg,.png,.webp" multiple><p id="selection" class="muted">No files selected.</p></div>
+<div class="actions"><button id="prepare">Preview crops only</button><button id="run">Run recognition</button><button id="stop" disabled>Stop</button><button id="download" disabled>Download test JSON</button></div>
+<p id="status" role="status" aria-live="polite">Ready.</p></section><section><h2>3. Results</h2><div id="results"></div></section>
+</main><script nonce="__NONCE__">
+"use strict";
+const key="__LOCAL_KEY__", zones=["title","date_time","film_type","gauge","stretch","forces","handwriting"];
+const columns=["date","time","pallet_number","formula","film_type","gauge","stretch_percent","unwind_force","stretch_force","take_up_force","cling"];
+const $=id=>document.getElementById(id);
+let files=[], controller=null, report=[];
+function el(tag,text,parent){const x=document.createElement(tag);if(text!==null)x.textContent=text;if(parent)parent.append(x);return x;}
+function picture(parent,base64,mime){const im=el("img",null,parent);im.src="data:image/"+mime+";base64,"+base64;im.alt="Recognition input";}
+function select(list){if(controller)return;files=Array.from(list).filter(f=>/\.(jpe?g|png|webp)$/i.test(f.name)&&f.size<=20000000).slice(0,30);$("selection").textContent=files.map(f=>f.name).join(", ")||"No supported files.";}
+$("files").onchange=e=>select(e.target.files);
+$("drop").ondragover=e=>e.preventDefault();
+$("drop").ondrop=e=>{e.preventDefault();select(e.dataTransfer.files);};
+async function api(path,body,signal){const r=await fetch(path,{method:body?"POST":"GET",headers:{"X-Retain-Key":key,...(body?{"Content-Type":"application/json"}:{})},...(body?{body:JSON.stringify(body)}:{}),signal,cache:"no-store"});const data=await r.json();if(!r.ok)throw Error("HTTP "+r.status+" — "+(data.error||"Request failed"));return data;}
+$("ready").onclick=async()=>{try{const r=await api("/ready");$("connection").textContent=r.ready?"READY — qwen3.5:4b installed.":"Model not installed.";}catch(e){$("connection").textContent=e.message;}};
+async function image(file,full){const u=URL.createObjectURL(file);try{const im=new Image();im.src=u;await im.decode();if(im.naturalWidth*im.naturalHeight>40000000)throw Error("Image too large.");const turn=full?(im.height>im.width?-90:0)+Number($("rotation").value):0;const swap=Math.abs(turn%180)===90;const w=swap?im.height:im.width,h=swap?im.width:im.height;const scale=full?Math.min(1,2000/Math.max(w,h)):Math.min(1,700/w,240/h);const c=document.createElement("canvas");c.width=Math.max(1,Math.round(w*scale));c.height=Math.max(1,Math.round(h*scale));const ctx=c.getContext("2d");ctx.fillStyle="white";ctx.fillRect(0,0,c.width,c.height);ctx.translate(c.width/2,c.height/2);ctx.rotate(turn*Math.PI/180);ctx.drawImage(im,-im.width*scale/2,-im.height*scale/2,im.width*scale,im.height*scale);return c.toDataURL(full?"image/jpeg":"image/png",.9).split(",")[1];}finally{URL.revokeObjectURL(u);}}
+function formula(v){const k=(v.pallet_number||"").trim().toUpperCase().slice(0,4)+":"+(v.film_type||"").trim().toUpperCase();return {"P100:EHB":"EHB-M-20","P400:EHB":"EHB-L-20","P500:EHB":"EHB-L-20"}[k]||"";}
+function state(busy){for(const id of ["files","mode","rotation","prepare","run"])$(id).disabled=busy;$("stop").disabled=!busy;$("download").disabled=busy||!report.length;}
+async function run(previewOnly){
+ if(controller||!files.length){$("status").textContent="Select a test photo first.";return;}
+ controller=new AbortController();const signal=controller.signal;report=[];$("results").replaceChildren();state(true);
+ const mode=$("mode").value, full=mode==="full";
+ try{
+  if(!previewOnly){const r=await api("/ready",null,signal);if(!r.ready)throw Error("Qwen3.5:4b is not installed.");}
+  for(const [i,file] of files.entries()){
+   const a=el("article",null,$("results"));el("h3",file.name,a);
+   const result={file:file.name,mode,fields:{},zones:[],error:null};report.push(result);
+   try{
+    $("status").textContent="Preparing "+(i+1)+"/"+files.length+" — "+file.name;
+    const encoded=await image(file,full);let crops;
+    if(full){const p=await api("/prepare",{image:encoded,rotation:0},signal);el("p","Frame: "+p.frame,a);picture(a,p.preview,"jpeg");crops=p.crops;}
+    else crops={[mode]:encoded};
+    for(const zone of (full?zones:[mode])){
+     const figure=el("figure",null,a);el("figcaption",zone,figure);picture(figure,crops[zone],"png");
+     if(previewOnly)continue;
+     const t=performance.now();$("status").textContent="Report "+(i+1)+"/"+files.length+" — "+zone+" (model running)";
+     try{
+      const r=await api("/extract",{zone,image:crops[zone]},signal);
+      const seconds=Number(((performance.now()-t)/1000).toFixed(2));
+      result.zones.push({zone,seconds,values:r.values});Object.assign(result.fields,r.values);
+      el("pre",JSON.stringify({seconds,values:r.values},null,2),figure);
+      if(zone==="title"&&full&&(r.values.document_type||"").trim().replace(/\s+/g," ").toLowerCase()!=="highlight ultimate test plot"){result.error="Document title mismatch; adjust rotation or inspect crop.";el("p",result.error,a);break;}
+     }catch(e){if(signal.aborted)throw e;result.zones.push({zone,seconds:Number(((performance.now()-t)/1000).toFixed(2)),error:e.message});el("p",e.message,figure);if(zone==="title"&&full){result.error=e.message;break;}}
+    }
+    if(full&&!previewOnly){result.fields.formula=formula(result.fields);const table=el("table",null,a);for(const field of columns){const tr=el("tr",null,table);el("th",field,tr);el("td",result.fields[field]||"—",tr);}el("p","Compare all values with the original; no workbook was modified.",a);}
+   }catch(e){if(signal.aborted)throw e;result.error=e.message;el("p",e.message,a);}
+  }
+  $("status").textContent="Finished. Review the crop images, values and elapsed seconds.";
+ }catch(e){$("status").textContent=signal.aborted?"Stopped. An in-flight Ollama generation may still finish on the server.":e.message;}
+ finally{controller=null;state(false);}
+}
+$("prepare").onclick=()=>run(true);$("run").onclick=()=>run(false);$("stop").onclick=()=>controller?.abort();
+$("download").onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=u;a.download="retain-test-results.json";a.click();setTimeout(()=>URL.revokeObjectURL(u),30000);};
+$("ready").click();
+</script></body></html>
