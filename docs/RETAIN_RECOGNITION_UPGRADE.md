@@ -70,3 +70,13 @@ The import writes a draft only to ignored `data/retain-film-catalog.draft.json`,
 ### Remaining validation
 
 Real-device speed and accuracy, full approved catalog (including any gauge exceptions), and OCR benchmark need actual permitted samples. Do not assume a speed improvement from screening alone: the previous version already used title-first Qwen calls; the new version avoids all other crops for rejected files and removes their review rows. Tesseract is not a runtime dependency until benchmarked. CI uses synthetic data.
+
+### Optional printed-title benchmark (no runtime change)
+
+Create a private `data/title-benchmark.json` listing paths and manually verified `valid: true/false` labels, including unrelated, rotated, blurred, and normal reports. Stop the gateway and the Vite/Flask development launcher before measuring direct Ollama calls. Run:
+
+```powershell
+python -m llm.benchmark_retain_title data/title-benchmark.json
+```
+
+If Tesseract is already installed, the command also benchmarks it (or pass `--tesseract "C:\\Program Files\\Tesseract-OCR\\tesseract.exe"`). Output shows elapsed recognition seconds, true/false positives and negatives, and errors for each engine; no photos are written. It is not enabled in the runtime until representative samples confirm acceptable false negatives.

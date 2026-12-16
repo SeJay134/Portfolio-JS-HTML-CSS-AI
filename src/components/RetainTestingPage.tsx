@@ -58,6 +58,7 @@ export function RetainTestingPage(){
   const [formulas,setFormulas]=useState<Record<string,string>>({});
   const [catalog,setCatalog]=useState<Catalog|null>(null);
   const [batch,setBatch]=useState<BatchItem[]>([]);
+  const [expanded,setExpanded]=useState<number[]>([]);
   const [formulaKey,setFormulaKey]=useState("");
   const [formulaValue,setFormulaValue]=useState("");
   const abort=useRef<AbortController|null>(null);
@@ -71,7 +72,7 @@ export function RetainTestingPage(){
   const failed=batch.filter(x=>x.state==="failed"||x.state==="blocked").length;
   const processed=batch.filter(x=>x.state==="done").length;
   const pending=batch.some(x=>x.state==="pending"||x.state==="accepted");
-  function choose(items:FileList|null){if(busy)return;const list=Array.from(items||[]);const selected=list.filter(accepted).slice(0,MAX_REPORTS);setFiles(selected);setRows([]);setBatch(newBatch(selected));setConfirmed(false);setMessage(list.length!==selected.length?"Unsupported or oversized files omitted; maximum "+MAX_REPORTS+" photos.":"");}
+  function choose(items:FileList|null){if(busy)return;const list=Array.from(items||[]);const selected=list.filter(accepted).slice(0,MAX_REPORTS);setFiles(selected);setRows([]);setExpanded([]);setBatch(newBatch(selected));setConfirmed(false);setMessage(list.length!==selected.length?"Unsupported or oversized files omitted; maximum "+MAX_REPORTS+" photos.":"");}
   function edit(i:number,k:Field,value:string){
     setRows(old=>old.map(r=>{
       if(r.index!==i)return r;
@@ -96,7 +97,7 @@ export function RetainTestingPage(){
     if(busy||!confirmed||!files.length)return;
     const controller=new AbortController();abort.current=controller;setBusy(true);
     let working=mode==="new"?newBatch(files):batch.map(x=>mode==="retry"&&(x.state==="failed"||x.state==="uncertain")?{...x,state:"pending" as const,reason:"",title:""}:x);
-    if(mode==="new")setRows([]);
+    if(mode==="new"){setRows([]);setExpanded([]);}
     setBatch(working);
     const update=(item:BatchItem)=>{working=working.map(x=>x.index===item.index?item:x);setBatch(working);};
     const request=<T,>(body:unknown)=>requestWithRetry<T>(body,controller.signal,setMessage);
@@ -182,7 +183,7 @@ export function RetainTestingPage(){
           <label className="compressor-picker" htmlFor="retain-files" onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();choose(e.dataTransfer.files);}}><span className="compressor-picker-symbol">+</span><strong>Drop photos here or browse</strong><span>JPG, PNG, WebP · up to {MAX_REPORTS} photos</span></label>
           <input id="retain-files" type="file" className="sr-only" accept=".jpg,.jpeg,.png,.webp" multiple disabled={busy} onChange={e=>{choose(e.currentTarget.files);e.currentTarget.value="";}}/>
           <p>{files.length} selected</p><ul className="retain-files">{files.map((f,i)=><li key={i}>{f.name}</li>)}</ul>
-          <label>Additional rotation <select value={rotation} disabled={busy} onChange={e=>{setRotation(Number(e.target.value));setBatch(newBatch(files));setRows([]);}}><option value={0}>Auto portrait → landscape</option><option value={90}>+90°</option><option value={-90}>−90°</option><option value={180}>180°</option></select></label>
+          <label>Additional rotation <select value={rotation} disabled={busy} onChange={e=>{setRotation(Number(e.target.value));setBatch(newBatch(files));setRows([]);setExpanded([]);}}><option value={0}>Auto portrait → landscape</option><option value={90}>+90°</option><option value={-90}>−90°</option><option value={180}>180°</option></select></label>
           <p className="compressor-note">Reports are transmitted to the authorized Retain AI server through Vercel. Do not upload reports without permission. Downloads are assembled in your browser; original files are not modified.</p>
           <ContentPolicyGate id="retain-content-policy" checked={confirmed} disabled={busy} onChange={setConfirmed}/>
           <div className="compressor-actions"><button className="button primary" disabled={busy||!files.length||!confirmed} onClick={()=>void process("new")}>Recognize reports <Icon name="arrow" size={18}/></button>{!busy&&pending&&checked>0&&<button className="button secondary" disabled={!confirmed} onClick={()=>void process("resume")}>Resume remaining</button>}{!busy&&(uncertain>0||batch.some(x=>x.state==="failed"))&&<button className="button secondary" disabled={!confirmed} onClick={()=>void process("retry")}>Retry failed / unreadable</button>}{busy&&<button className="button secondary" onClick={()=>abort.current?.abort()}>Cancel</button>}</div>
@@ -196,7 +197,7 @@ export function RetainTestingPage(){
         const issues=[...validateValues(r.values),...(catalog?catalogIssues(r.values.film_type,catalog):[])];const missing=columns.filter(([k])=>!r.values[k].trim()).map(([,label])=>label);
         return <article className="compressor-panel retain-report" key={r.index}><h2>{i+1}. {r.name}</h2>
           <p>{r.title||"Document title not recognized"}</p>{r.error&&<p className="compressor-warning" role="status">{r.error}</p>}
-          {r.preview&&<details><summary>Source and seven recognition zones</summary><img className="retain-preview" src={"data:image/jpeg;base64,"+r.preview} alt="Aligned report"/><div className="retain-crops">{zones.map(z=><figure key={z}><img src={"data:image/png;base64,"+r.crops?.[z]} alt={z}/><figcaption>{z}{r.timings[z]!==undefined?" · "+r.timings[z]?.toFixed(1)+"s":""}</figcaption>{z!=="title"&&<button className="button secondary" disabled={busy} onClick={()=>void retryZone(r.index,z)}>Retry {z}</button>}{r.rawZones[z]&&<pre className="retain-raw">{JSON.stringify(r.rawZones[z],null,2)}</pre>}</figure>)}</div></details>}
+          {r.preview&&<details onToggle={e=>{const open=e.currentTarget.open;setExpanded(old=>open?(old.includes(r.index)?old:[...old,r.index]):old.filter(index=>index!==r.index));}}><summary>Source and seven recognition zones</summary>{expanded.includes(r.index)&&<><img className="retain-preview" src={"data:image/jpeg;base64,"+r.preview} alt="Aligned report"/><div className="retain-crops">{zones.map(z=><figure key={z}><img src={"data:image/png;base64,"+r.crops?.[z]} alt={z}/><figcaption>{z}{r.timings[z]!==undefined?" · "+r.timings[z]?.toFixed(1)+"s":""}</figcaption>{z!=="title"&&<button className="button secondary" disabled={busy} onClick={()=>void retryZone(r.index,z)}>Retry {z}</button>}{r.rawZones[z]&&<pre className="retain-raw">{JSON.stringify(r.rawZones[z],null,2)}</pre>}</figure>)}</div></>}</details>}
           <div className="retain-fields">{columns.map(([k,label])=><label key={k}>{label}{k==="film_type"?<select disabled={busy} value={r.values[k]} onChange={e=>edit(r.index,k,e.target.value)}><option value="">Select / unknown</option>{catalog?.films.map(f=><option key={f.code} value={f.code}>{f.code}</option>)}</select>:<input disabled={busy} value={r.values[k]} onChange={e=>edit(r.index,k,e.target.value)} placeholder={k==="formula"?"Lookup or manual":""}/>}</label>)}</div>
           {r.rawFilm&&<p className="compressor-note">Raw Film Type: {r.rawFilm}{r.filmNote?" · "+r.filmNote:""}{r.filmCandidates.length&&!r.values.film_type?" · Suggestions: "+r.filmCandidates.join(", "):""}</p>}
           {r.manualFormula&&catalog&&<button className="button secondary" disabled={busy} onClick={()=>setRows(old=>old.map(x=>x.index===r.index?{...x,manualFormula:false,reviewed:false,values:{...x.values,formula:catalogFormula(x.values.pallet_number,x.values.film_type,catalog,formulas)}}:x))}>Use catalog formula</button>}
