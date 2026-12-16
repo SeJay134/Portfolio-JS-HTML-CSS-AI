@@ -44,3 +44,29 @@ Resolution order: normalize case/outer whitespace; exact catalog match; explicit
 ## Before implementation
 
 Obtain a complete approved film-type/formula list, including line/gauge exceptions and explicit aliases. Do not commit operational or confidential source workbooks. Confirm whether the catalog may be exposed to authorized users or should stay server-side only. Use synthetic fixtures for CI and actual permitted reports locally. 
+
+## Local test instructions for the implemented upgrade
+
+Use the feature branch and existing .env / .env.local and venv. Stop any existing Vite process first.
+
+```powershell
+git fetch origin
+git switch feat/retain-recognition-upgrade
+git pull --ff-only
+python -m pip install -r requirements-retain.txt
+npm run dev:retain
+```
+
+Open the usual http://127.0.0.1:5001/tools/retain-testing/. This version runs title screening first and extracts fields only for matching reports. The selected-file limit is 100. Cancel/resume and retry are session-only, not durable across reload. Completed review rows survive cancellation; the currently interrupted report may restart. Failed zones can be retried individually from Source and seven recognition zones. Numerical measurements are never fuzzy-corrected. The catalog is visible only after Google account and email allowlist validation.
+
+### Import the existing workbook privately
+
+```powershell
+python -m llm.import_retain_catalog "C:\\AI-Test\\Retain Testing 2026.xlsx"
+```
+
+The import writes a draft only to ignored `data/retain-film-catalog.draft.json`, refuses to overwrite an existing draft, and does not change the workbook. Review the conflicts, edit the draft, then save just the approved `films` array into `data/retain-film-catalog.json`. A missing catalog uses only the three starter film codes; do not treat it as exhaustive. An invalid catalog fails closed. The private file is read on catalog request and on film recognition; update only between batches. To transfer hosts copy the approved file securely, not the draft or source workbook. No new Vercel variables are required; update the frontend and gateway together when deploying. The optional separate tunnel remains supported.
+
+### Remaining validation
+
+Real-device speed and accuracy, full approved catalog (including any gauge exceptions), and OCR benchmark need actual permitted samples. Do not assume a speed improvement from screening alone: the previous version already used title-first Qwen calls; the new version avoids all other crops for rejected files and removes their review rows. Tesseract is not a runtime dependency until benchmarked. CI uses synthetic data.
