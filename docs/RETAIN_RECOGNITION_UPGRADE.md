@@ -1,6 +1,6 @@
 # Retain Testing — recognition upgrade plan
 
-Status: design branch; no runtime changes yet. Review and approve the catalog and acceptance criteria before rollout.
+Status: implementation in progress. Starter rules approved for testing; full private catalog and real-device benchmark remain outstanding.
 
 ## Observed behavior
 

@@ -70,7 +70,7 @@ def align(im,corners):
     matrix=cv2.getPerspectiveTransform(src,dst)
     return Image.fromarray(cv2.warpPerspective(np.array(im),matrix,(w,h),flags=cv2.INTER_CUBIC))
 
-def prepare(im,corners=None):
+def prepare(im,corners=None,title_only=False):
     if corners is None:
         corners,frame=detect_corners(im)
     else:
@@ -78,9 +78,12 @@ def prepare(im,corners=None):
     rect=align(im,corners)
     crops={}
     for key,z in ZONES.items():
+        if title_only and key!="title": continue
         x1,y1,x2,y2=z["box"]
         crop=rect.crop((round(x1*rect.width),round(y1*rect.height),round(x2*rect.width),round(y2*rect.height)))
         crop=ImageOps.autocontrast(ImageOps.grayscale(crop),cutoff=1).convert("RGB")
         crop.thumbnail((700,240),Image.Resampling.LANCZOS)
         crops[key]=encode_image(crop)
+    if title_only:
+        return {"crops":crops,"frame":frame}
     return {"preview":encode_image(rect,"JPEG"),"crops":crops,"frame":frame}
