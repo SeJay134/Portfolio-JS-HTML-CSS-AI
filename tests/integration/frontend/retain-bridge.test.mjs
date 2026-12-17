@@ -50,3 +50,23 @@ test("Shared tunnel uses existing ngrok origin with Retain path prefix",async()=
   assert.equal(calls[0].options.headers["X-Retain-Key"],process.env.RETAIN_API_KEY);
   assert.equal(calls[0].options.headers.Authorization,undefined);
 });
+
+test("Screen relay sends only title mode and catalog stays protected",async()=>{
+  config();const calls=[];
+  globalThis.fetch=async(url,options)=>{
+    if(url.startsWith("https://test.supabase.co"))return mockAuth()(url);
+    calls.push({url,options});
+    if(url.endsWith("/catalog"))return {ok:true,json:async()=>({films:[{code:"ABC",formula:"ABC-1",aliases:[],by_line:{}}],source:"private"})};
+    return {ok:true,json:async()=>({crops:{title:"YWJj",forces:"YWJj"},preview:"YWJj",frame:"estimate"})};
+  };
+  const screen=res();await retainHandler({method:"POST",headers,body:{op:"screen",image:"YWJj"}},screen);
+  assert.equal(screen.code,200);
+  assert.deepEqual(screen.body,{crops:{title:"YWJj"},frame:"estimate"});
+  assert.equal(calls[0].url,"https://retain.ngrok-free.app/prepare");
+  assert.deepEqual(JSON.parse(calls[0].options.body),{image:"YWJj",rotation:0,title_only:true});
+  const unauthorized=res();await retainHandler({method:"POST",headers:{},body:{op:"catalog"}},unauthorized);
+  assert.equal(unauthorized.code,401);assert.equal(calls.length,1);
+  const catalog=res();await retainHandler({method:"POST",headers,body:{op:"catalog"}},catalog);
+  assert.equal(catalog.code,200);assert.equal(calls[1].url,"https://retain.ngrok-free.app/catalog");
+  assert.equal(calls[1].options.method,"GET");assert.equal(catalog.body.films[0].code,"ABC");
+});
