@@ -3,12 +3,12 @@ const button = document.querySelector('#motion');
 const status = document.querySelector('#status');
 try {
   const { mountUniverse } = await import('./core/mount.js');
-  const universe = mountUniverse(host, { onMotionChange(paused) {
+  const universe = await mountUniverse(host, { onMotionChange(paused) {
     button.textContent = paused ? 'Resume motion' : 'Pause motion';
   }});
   button.hidden = false;
   button.addEventListener('click', () => universe.toggleMotion());
-  status.textContent = 'Interactive orbital prototype. Labels are provisional.';
+  status.textContent = 'Live 3D prototype · Glass & typography.';
   window.addEventListener('pagehide', event => {
     if (!event.persisted) universe.dispose();
   }, { once: true });

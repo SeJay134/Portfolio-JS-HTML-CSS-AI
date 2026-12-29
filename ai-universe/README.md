@@ -6,7 +6,7 @@ An autonomous, client-side 3D expertise visualization for Sergei's portfolio. Th
 
 - 2026-12-29 — Phase 0: repository inspected (React, TypeScript, Vite); dedicated feature branch created from main. Module structure and architecture documented. No production changes.
 - 2026-12-29 — Phase 1: isolated orbital prototype source added. Six configurable orbits, central AI sphere, physical materials, procedural stars, temporary camera-facing labels, pause control, reduced-motion support and static fallback. Orbit radius invariant checked in JavaScript; browser rendering and Node test suite not yet verified. npm registry unavailable in the development environment; dependency installation and lockfile generation remain open.
-- Phase 2: premium physical materials, animated highlights, internal 3D lettering.
+- 2026-12-29 — Phase 2 / v0.2.0: source implemented; bevelled internal lettering, dark animated energy interiors, translucent iridescent shells, revised lighting, more inclined orbits and compact mobile layout. Browser review and new CI verification pending.
 - Phase 3: deep space, constellations, nebula, parallax.
 - Phase 4: fractured surface, foreground shards and depth-aware occlusion.
 - Phase 5: accessible navigation, focus, touch, hover and selection.
@@ -73,3 +73,9 @@ GitHub Actions run [52606376685](https://github.com/SeJay134/Portfolio-JS-HTML-C
 ## Static browser preview
 
 Build the independent prototype with `npm ci` followed by `node scripts/build-preview.mjs`. The static output is `dist/`, including the required local Three.js build and environment helper, with the MIT license. The intended deployment is an isolated Vercel preview project, separate from the existing portfolio. No homepage integration or production promotion is authorized at this stage. Browser testing is still required.
+
+## Phase 2 — Materials, Lighting & 3D Typography (v0.2.0)
+
+Phase 1 was confirmed rotating on the user's iPhone screenshot and report. The screenshot revealed tiny, partly occluded labels and excessive vertical whitespace. Phase 2 replaces sprites with actual bevelled TextGeometry meshes, positioned inside the spheres, independent of the animated energy surfaces. The new material is a lightweight glass approximation (translucent physical shell, dark curved procedural interior, animated Fresnel rim); it does not use expensive screen-space transmission or ray-traced refraction. Each planet has distinct tint, size, orbit inclination and speed. Mobile puts the scene directly below a compact heading and moves controls and expertise below it.
+
+The font is Helvetiker Bold from the Three.js r179 repository, stored locally with its original font license in assets/fonts. All geometry and shader effects are generated in the browser. No new npm dependency was introduced. Tests include a geometry containment and depth check for every label. Performance, label contrast and shader rendering on Safari/iPhone still require review. Full nebula, constellations, parallax, fracture and interactive navigation remain later phases. The main portfolio is untouched; deploy only to the existing standalone test project.

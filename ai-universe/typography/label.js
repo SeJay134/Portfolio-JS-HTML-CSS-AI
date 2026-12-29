@@ -1,18 +1,29 @@
 import * as THREE from 'three';
-// Temporary camera-facing text. Phase 2 replaces this with bevelled 3D lettering.
-export function createLabel(name, radius) {
-  const canvas = document.createElement('canvas');
-  canvas.width = 512; canvas.height = 256;
-  const ctx = canvas.getContext('2d');
-  ctx.font = 'bold 88px Arial, sans-serif';
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.shadowColor = '#7f95ff'; ctx.shadowBlur = 12;
-  ctx.fillStyle = '#fff';
-  ctx.fillText(name, 256, 128, 470);
-  const map = new THREE.CanvasTexture(canvas);
-  map.colorSpace = THREE.SRGBColorSpace;
-  const label = new THREE.Sprite(new THREE.SpriteMaterial({ map, depthTest: true }));
-  label.position.z = radius * .96;
-  label.scale.set(radius * 1.85, radius * .925, 1);
+import { FontLoader } from 'three/addons/loaders/FontLoader.js';
+import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
+
+export function loadUniverseFont() {
+  return new FontLoader().loadAsync(new URL('../assets/fonts/helvetiker_bold.typeface.json', import.meta.url).href);
+}
+
+// Actual bevelled solid meshes, centered and scaled to fit within the shell.
+export function createLabel(name, radius, font) {
+  const geometry = new TextGeometry(name, {
+    font, size: 1, depth: .17, curveSegments: 5,
+    bevelEnabled: true, bevelThickness: .035, bevelSize: .027, bevelSegments: 2
+  });
+  geometry.computeBoundingBox();
+  const size = geometry.boundingBox.getSize(new THREE.Vector3());
+  const scale = Math.min(radius * 1.56 / size.x, radius * .76 / size.y);
+  geometry.center();
+  geometry.scale(scale, scale, scale);
+  const front = new THREE.MeshStandardMaterial({
+    color: 0xf0ecff, metalness: .35, roughness: .29, emissive: 0x9ba5ff, emissiveIntensity: .36
+  });
+  const sides = new THREE.MeshStandardMaterial({
+    color: 0xcc8ec1, metalness: .68, roughness: .22, emissive: 0x382055, emissiveIntensity: .25
+  });
+  const label = new THREE.Mesh(geometry, [front, sides]);
+  label.position.z = radius * .48;
   return label;
 }

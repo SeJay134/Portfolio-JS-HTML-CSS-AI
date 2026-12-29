@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { orbitPosition } from '../animations/orbit.js';
-import { planets } from '../config/universe.js';
+import { core, planets } from '../config/universe.js';
 
 test('orbits preserve distance from the AI core', () => {
   for (const p of planets) {
@@ -20,5 +20,5 @@ test('orbits complete a full revolution', () => {
 });
 test('planet names are unique and orbits avoid the central sphere', () => {
   assert.equal(new Set(planets.map(p=>p.name)).size, planets.length);
-  for (const p of planets) assert.ok(p.orbit > 1.35+p.radius);
+  for (const p of planets) assert.ok(p.orbit > core.radius+p.radius);
 });
