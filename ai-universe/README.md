@@ -8,7 +8,7 @@ An autonomous, client-side 3D expertise visualization for Sergei's portfolio. Th
 - 2026-12-29 — Phase 1: isolated orbital prototype source added. Six configurable orbits, central AI sphere, physical materials, procedural stars, temporary camera-facing labels, pause control, reduced-motion support and static fallback. Orbit radius invariant checked in JavaScript; browser rendering and Node test suite not yet verified. npm registry unavailable in the development environment; dependency installation and lockfile generation remain open.
 - 2026-12-29 — Phase 2 / v0.2.0: source implemented; bevelled internal lettering, dark animated energy interiors, translucent iridescent shells, revised lighting, more inclined orbits and compact mobile layout. Browser review and new CI verification pending.
 - 2026-12-29 — Phase 3 / v0.3.0: procedural galaxy texture, decorative constellation lines, multiple star layers, pointer parallax, irregular animated nebula interiors, specular rim accents, fading trails and revised orbital inclinations. Source committed; browser review pending.
-- Phase 4: fractured surface, foreground shards and depth-aware occlusion.
+- 2026-12-29 — Phase 4 / v0.4.0: fracture surface, recessed edge, rotating foreground shards, debris particles and sharper glass accents. Source implemented; browser review pending.
 - Phase 5: accessible navigation, focus, touch, hover and selection.
 - Phase 6: integrate into the Home hero, performance testing, preview deployment and review.
 
@@ -91,3 +91,7 @@ User reported smooth motion in v0.2.0. This iteration adds a seeded, one-time ge
 ### Phase 3 verification — 2026-12-29
 
 Vercel deployment [v0.3.0](https://sergei-ai-universe-preview-187b4xv1j-sergeis-projects-36bee0a3.vercel.app) is READY, built from commit eaed43a08c9b7b20b676d0ea01621aedc7821486. The build log confirms npm ci, all four unit tests passing with zero failures, and successful static preview packaging. Browser rendering, actual visual quality and iPhone frame rate have not yet been verified for this revision. The standalone demonstration project was updated; the main portfolio was not deployed. No new dependency or downloaded image was added.
+
+## Phase 4 — Reality Fracture & Cinematic Glass (v0.4.0)
+
+The v0.3.0 iPhone screenshot confirmed that the galaxy, stars, orbiters and lettering render. This iteration introduces a camera-aligned irregular aperture with an opaque depth-writing surface, recessed walls, edge highlights and cracks. The surface is placed at 90% of the camera-to-core distance, allowing nearer planet geometry to occlude the surface while farther objects are hidden by it. Twenty-six rotating extruded shards use three shared geometry and material variants, and 100 lightweight dust particles drift near the edge. All motion is driven by the existing paused/reduced-motion-aware clock. The layout remains an isolated proof of concept; the aperture is not yet integrated with the actual portfolio hero. The procedural energy is softened, glass opacity and specular response increased, and the galaxy palette enriched. These are still approximated glass effects, not full optical refraction. No new external dependencies or images. A deterministic fracture-outline test supplements the existing orbit and text geometry tests. Browser appearance and GPU frame rate remain to be checked.

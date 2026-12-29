@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { core, planets } from '../config/universe.js';
 import { createPlanet, createOrbit, updatePlanet, createTrail, updateTrail } from '../planets/createPlanet.js';
 import { orbitPosition } from '../animations/orbit.js';
+import { createFracture } from '../fracture/fracture.js';
 import { createDeepSky } from '../environment/deepSky.js';
 import { createStars } from '../environment/stars.js';
 import { loadUniverseFont } from '../typography/label.js';
@@ -17,6 +18,7 @@ export async function mountUniverse(host, {onMotionChange = () => {}} = {}) {
   const camera = new THREE.PerspectiveCamera(45,1,.1,100);
   scene.add(camera);
   const sky = createDeepSky(camera);
+  const fracture = createFracture(camera);
   const target = illuminate(scene, renderer);
   const system = new THREE.Group();
   const farStars=createStars(1150,22,48,12345,.065);
@@ -42,6 +44,7 @@ export async function mountUniverse(host, {onMotionChange = () => {}} = {}) {
     camera.position.set(px*.55,distance*.53-py*.33,distance*.848);
     camera.lookAt(0,0,0);
     sky.update(px,py,time);
+    fracture.update(time,px,py);
     farStars.rotation.y=time*.0015;
     nearStars.rotation.y=time*.008+px*.016;nearStars.rotation.x=py*.012;
     for (const obj of orbiters) {
@@ -62,6 +65,7 @@ export async function mountUniverse(host, {onMotionChange = () => {}} = {}) {
     camera.updateProjectionMatrix();
     renderer.setSize(w,h);
     sky.resize();
+    fracture.resize(distance);
     render();
   }
   function tick(now) {

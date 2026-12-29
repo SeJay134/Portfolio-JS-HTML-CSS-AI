@@ -4,10 +4,10 @@ import * as THREE from 'three';
 export function planetMaterial(color) {
   return new THREE.MeshPhysicalMaterial({
     color: new THREE.Color(color).lerp(new THREE.Color(0xffffff), .45),
-    metalness: .22, roughness: .095, clearcoat: 1, clearcoatRoughness: .08,
+    metalness: .08, roughness: .065, clearcoat: 1, clearcoatRoughness: .08,
     iridescence: .85, iridescenceIOR: 1.45, iridescenceThicknessRange: [120, 440],
-    transparent: true, opacity: .14, depthWrite: false,
-    side: THREE.FrontSide, envMapIntensity: 1.2
+    transparent: true, opacity: .28, depthWrite: false,
+    side: THREE.FrontSide, envMapIntensity: 1.55
   });
 }
 
@@ -36,14 +36,14 @@ float noise3(vec3 p){
 float fbm(vec3 p){return .55*noise3(p)+.28*noise3(p*2.03+7.0)+.12*noise3(p*4.17-11.0)+.05*noise3(p*8.3);}
       void main() {
         vec3 n=normalize(p);
-        vec3 q=n*3.8+vec3(time*.045,-time*.027,time*.012);
+        vec3 q=n*2.5+vec3(time*.045,-time*.027,time*.012);
         float warp=fbm(q+vec3(8.0,2.0,-3.0));
         float f=fbm(q+vec3(warp*2.8,warp*1.6,warp*2.1));
-        float veil=pow(smoothstep(.29,.76,f),2.2);
-        float filament=pow(max(0.0,1.0-abs(f-.56)*9.0),5.0)*smoothstep(.25,.8,warp);
+        float veil=pow(smoothstep(.24,.84,f),2.7);
+        float filament=pow(max(0.0,1.0-abs(f-.56)*5.5),2.4)*smoothstep(.35,.82,warp);
         float speck=pow(noise3(n*120.0),22.0);
-        vec3 c=vec3(.004,.006,.018)+tint*(.045+veil*.56);
-        c+=mix(tint,vec3(.72,.29,.10),warp)*filament*.55+vec3(.68,.83,1.0)*speck*.8;
+        vec3 c=vec3(.004,.006,.018)+tint*(.023+veil*.23);
+        c+=mix(tint,vec3(.72,.29,.10),warp)*filament*.16+vec3(.68,.83,1.0)*speck*.8;
         gl_FragColor = vec4(c,1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -75,8 +75,12 @@ export function rimMaterial(color) {
         float wave=.5+.5*sin(p.y*3.0+p.x*2.0+time*.22);
         float gleam=pow(max(dot(normalize(n),normalize(vec3(-.55,.72,.45))),0.0),65.0);
         float warm=pow(max(dot(normalize(n),normalize(vec3(.8,-.5,.25))),0.0),38.0);
+        vec3 nn=normalize(n);
+        float arc=exp(-pow((nn.y-(.67+.14*nn.x))/.068,2.0))*(1.0-smoothstep(-.65,-.2,nn.x))*smoothstep(.10,.42,nn.z);
+        float crescent=pow(max(dot(nn,normalize(vec3(.78,-.48,.32))),0.0),16.0)*edge;
+        float pulse=.85+.15*sin(time*.35);
         vec3 c=mix(tint,vec3(1.0,.55,.25),wave*.62);
-        gl_FragColor=vec4(c+vec3(.8,.9,1.0)*gleam+vec3(1.0,.52,.17)*warm,edge*(.42+.38*wave)+gleam*.52+warm*.34);
+        gl_FragColor=vec4(c+vec3(.8,.9,1.0)*(gleam+arc)+vec3(1.0,.52,.17)*(warm+crescent),clamp(edge*(.52+.35*wave)+gleam*.72+warm*.52+arc*.76*pulse+crescent*.42,0.0,1.0));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }

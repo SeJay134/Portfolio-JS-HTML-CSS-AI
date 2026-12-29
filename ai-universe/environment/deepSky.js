@@ -33,9 +33,9 @@ export function createSkyTexture() {
     const blue=cloud(u*5+30,v*5-7);
     const haze=.12*cloud(u*4,v*4);
     const k=(y*w+x)*4;
-    img.data[k]=Math.min(255,4+glow*(78+55*blue)+core*105+haze*17);
-    img.data[k+1]=Math.min(255,7+glow*(29+36*blue)+core*71+haze*21);
-    img.data[k+2]=Math.min(255,19+glow*(115+50*blue)+core*95+haze*36);
+    img.data[k]=Math.min(255,4+glow*(56+94*(1-blue))+core*135+haze*17);
+    img.data[k+1]=Math.min(255,7+glow*(36+81*blue)+core*95+haze*21);
+    img.data[k+2]=Math.min(255,19+glow*(108+78*blue)+core*100+haze*36);
     img.data[k+3]=255;
   }
   ctx.putImageData(img,0,0);

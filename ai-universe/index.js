@@ -8,7 +8,7 @@ try {
   }});
   button.hidden = false;
   button.addEventListener('click', () => universe.toggleMotion());
-  status.textContent = 'Live 3D prototype · Deep space & crystal materials.';
+  status.textContent = 'Live 3D prototype · Reality fracture & cinematic glass.';
   window.addEventListener('pagehide', event => {
     if (!event.persisted) universe.dispose();
   }, { once: true });

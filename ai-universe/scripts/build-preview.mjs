@@ -4,7 +4,7 @@ const out = new URL('../dist/', import.meta.url);
 const root = new URL('../', import.meta.url);
 await rm(out,{recursive:true,force:true});
 await mkdir(out,{recursive:true});
-for (const name of ['animations','config','core','environment','materials','planets','scene','styles','typography','assets','index.js']) {
+for (const name of ['animations','config','core','environment','fracture','materials','planets','scene','styles','typography','assets','index.js']) {
   await cp(new URL(name,root),new URL(name,out),{recursive:true});
 }
 await mkdir(new URL('vendor/three/build/',out),{recursive:true});
