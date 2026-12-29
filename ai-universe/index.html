@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Universe | Prototype</title>
+<link rel="stylesheet" href="./styles/prototype.css">
+<script type="importmap">
+{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}
+</script>
+</head>
+<body>
+<main class="universe-demo">
+  <section class="demo-copy">
+    <p class="eyebrow">AI UNIVERSE / PHASE 1</p>
+    <h1>Beyond the interface.</h1>
+    <p>An orbital model of professional expertise.</p>
+    <button id="motion" type="button" hidden>Pause motion</button>
+    <p id="status" role="status">Static preview. Interactive scene loading if available.</p>
+    <h2>Expertise</h2>
+    <ul class="expertise"><li>AI</li><li>Web development</li><li>AI agents</li><li>Applications</li><li>Python</li><li>RAG</li><li>Automation</li></ul>
+  </section>
+  <div id="scene" aria-hidden="true">
+    <div class="fallback-core">AI</div>
+  </div>
+</main>
+<script type="module" src="./index.js"></script>
+</body>
+</html>

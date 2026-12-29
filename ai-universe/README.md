@@ -5,7 +5,7 @@ An autonomous, client-side 3D expertise visualization for Sergei's portfolio. Th
 ## Status and development log
 
 - 2026-12-29 — Phase 0: repository inspected (React, TypeScript, Vite); dedicated feature branch created from main. Module structure and architecture documented. No production changes.
-- Phase 1: isolated orbital prototype — pending implementation and browser verification.
+- 2026-12-29 — Phase 1: isolated orbital prototype source added. Six configurable orbits, central AI sphere, physical materials, procedural stars, temporary camera-facing labels, pause control, reduced-motion support and static fallback. Orbit radius invariant checked in JavaScript; browser rendering and Node test suite not yet verified. npm registry unavailable in the development environment; dependency installation and lockfile generation remain open.
 - Phase 2: premium physical materials, animated highlights, internal 3D lettering.
 - Phase 3: deep space, constellations, nebula, parallax.
 - Phase 4: fractured surface, foreground shards and depth-aware occlusion.
@@ -55,3 +55,9 @@ One canvas behind the hero content with a camera and transparent or coordinated 
 ## Workflow
 
 Develop on `feature/ai-universe`. Commit small phases. Keep this README current. Review a preview before merging. Keep large source artwork backed up separately if it cannot reasonably be versioned. Never commit credentials, node_modules or generated build output.
+
+## Run the isolated Phase 1 prototype
+
+From the repository root, change into `ai-universe`, run `npm install`, then `npm run dev`. Open http://127.0.0.1:5174. Run `npm test` for the orbital math tests. Commit the generated package-lock.json after a successful installation. The standalone server is for local development only. The main site's package.json, Vite configuration and hero remain unchanged.
+
+Phase 1 uses Three.js 0.179.1 as an isolated pinned dependency. The prototype uses procedural geometry and stars and a generated reflection environment; no third-party assets or external runtime URLs. Current text labels are temporary 2D sprites, not the final internal 3D typography. Glass transmission, moving surface highlights, nebula, parallax, fracture and click-through navigation are not implemented yet. The preview uses a split layout solely for scene testing; final integration must span the hero, not retain a rectangular preview. Visual and browser testing is required before proceeding to Phase 2.
