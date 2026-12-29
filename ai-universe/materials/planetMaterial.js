@@ -4,10 +4,10 @@ import * as THREE from 'three';
 export function planetMaterial(color) {
   return new THREE.MeshPhysicalMaterial({
     color: new THREE.Color(color).lerp(new THREE.Color(0xffffff), .45),
-    metalness: .18, roughness: .19, clearcoat: 1, clearcoatRoughness: .08,
+    metalness: .22, roughness: .095, clearcoat: 1, clearcoatRoughness: .08,
     iridescence: .85, iridescenceIOR: 1.45, iridescenceThicknessRange: [120, 440],
-    transparent: true, opacity: .23, depthWrite: false,
-    side: THREE.FrontSide, envMapIntensity: .85
+    transparent: true, opacity: .14, depthWrite: false,
+    side: THREE.FrontSide, envMapIntensity: 1.2
   });
 }
 
@@ -26,15 +26,24 @@ export function energyMaterial(color) {
       uniform vec3 tint;
       uniform float time;
       varying vec3 p;
+
+float hash31(vec3 p){p=fract(p*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
+float noise3(vec3 p){
+ vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
+ return mix(mix(mix(hash31(i),hash31(i+vec3(1,0,0)),f.x),mix(hash31(i+vec3(0,1,0)),hash31(i+vec3(1,1,0)),f.x),f.y),
+ mix(mix(hash31(i+vec3(0,0,1)),hash31(i+vec3(1,0,1)),f.x),mix(hash31(i+vec3(0,1,1)),hash31(i+vec3(1,1,1)),f.x),f.y),f.z);
+}
+float fbm(vec3 p){return .55*noise3(p)+.28*noise3(p*2.03+7.0)+.12*noise3(p*4.17-11.0)+.05*noise3(p*8.3);}
       void main() {
-        vec3 n = normalize(p);
-        float a = sin(n.x*8.0 + n.y*5.5 + sin(n.z*7.0 + time*.24)*1.8 + time*.35);
-        float b = sin(n.y*17.0 - n.x*4.0 + sin(n.z*9.0 - time*.19)*2.0);
-        float wisps = pow(.5+.5*a, 5.0) * (.36+.64*(.5+.5*b));
-        float band = pow(.5+.5*sin(n.y*11.0 + n.x*3.0 + time*.27), 9.0);
-        float fleck = pow(max(0.0, sin(n.x*67.0)*sin(n.y*81.0)*sin(n.z*59.0)), 19.0);
-        vec3 c = vec3(.009,.011,.035) + tint*(.065+wisps*.58);
-        c += vec3(.38,.14,.055)*band*.38 + vec3(.62,.76,1.0)*fleck*.55;
+        vec3 n=normalize(p);
+        vec3 q=n*3.8+vec3(time*.045,-time*.027,time*.012);
+        float warp=fbm(q+vec3(8.0,2.0,-3.0));
+        float f=fbm(q+vec3(warp*2.8,warp*1.6,warp*2.1));
+        float veil=pow(smoothstep(.29,.76,f),2.2);
+        float filament=pow(max(0.0,1.0-abs(f-.56)*9.0),5.0)*smoothstep(.25,.8,warp);
+        float speck=pow(noise3(n*120.0),22.0);
+        vec3 c=vec3(.004,.006,.018)+tint*(.045+veil*.56);
+        c+=mix(tint,vec3(.72,.29,.10),warp)*filament*.55+vec3(.68,.83,1.0)*speck*.8;
         gl_FragColor = vec4(c,1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -63,9 +72,11 @@ export function rimMaterial(color) {
       varying vec3 n; varying vec3 v; varying vec3 p;
       void main(){
         float edge=pow(1.0-clamp(dot(normalize(n),normalize(v)),0.0,1.0),3.2);
-        float wave=.5+.5*sin(p.y*6.0+p.x*4.0+time*.5);
+        float wave=.5+.5*sin(p.y*3.0+p.x*2.0+time*.22);
+        float gleam=pow(max(dot(normalize(n),normalize(vec3(-.55,.72,.45))),0.0),65.0);
+        float warm=pow(max(dot(normalize(n),normalize(vec3(.8,-.5,.25))),0.0),38.0);
         vec3 c=mix(tint,vec3(1.0,.55,.25),wave*.62);
-        gl_FragColor=vec4(c,edge*(.48+.28*wave));
+        gl_FragColor=vec4(c+vec3(.8,.9,1.0)*gleam+vec3(1.0,.52,.17)*warm,edge*(.42+.38*wave)+gleam*.52+warm*.34);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }

@@ -26,3 +26,7 @@ button:focus-visible{outline:3px solid #f8d2a7;outline-offset:4px}
 .demo-controls{padding:0 1.15rem 1.25rem}
 .expertise{margin:.4rem 0}
 }
+
+/* Fade the scene into the surrounding site surface instead of exposing a canvas rectangle. */
+#scene{mask-image:radial-gradient(ellipse 87% 79% at 55% 50%,#000 44%,transparent 100%)}
+@media(max-width:760px){#scene{height:clamp(290px,49svh,450px);mask-image:linear-gradient(to bottom,transparent,#000 9%,#000 91%,transparent)}}

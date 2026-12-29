@@ -18,10 +18,10 @@ export function createLabel(name, radius, font) {
   geometry.center();
   geometry.scale(scale, scale, scale);
   const front = new THREE.MeshStandardMaterial({
-    color: 0xf0ecff, metalness: .35, roughness: .29, emissive: 0x9ba5ff, emissiveIntensity: .36
+    color: 0xf0ecff, metalness: .58, roughness: .22, emissive: 0xa2b6ff, emissiveIntensity: .22
   });
   const sides = new THREE.MeshStandardMaterial({
-    color: 0xcc8ec1, metalness: .68, roughness: .22, emissive: 0x382055, emissiveIntensity: .25
+    color: 0xd4a96e, metalness: .68, roughness: .22, emissive: 0x382055, emissiveIntensity: .25
   });
   const label = new THREE.Mesh(geometry, [front, sides]);
   label.position.z = radius * .48;
