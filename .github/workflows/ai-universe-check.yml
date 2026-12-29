@@ -1,0 +1,29 @@
+name: AI Universe dependency check
+on:
+  push:
+    branches:
+      - feature/ai-universe
+permissions:
+  contents: read
+jobs:
+  universe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: ai-universe
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install isolated dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Print generated lockfile
+        run: cat package-lock.json
+      - name: Verify Three.js import
+        run: node --input-type=module -e "import * as THREE from 'three'; console.log('Three.js revision:', THREE.REVISION)"
+      - name: Run unit tests
+        run: npm test
