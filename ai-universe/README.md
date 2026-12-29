@@ -65,3 +65,7 @@ Phase 1 uses Three.js 0.179.1 as an isolated pinned dependency. The prototype us
 ## Dependency verification (2026-12-29)
 
 Node.js 22.16.0 and npm 10.9.2 were available in the assistant's environment. The three committed orbit unit tests passed when run against local copies of the source and configuration using npm test. Direct npm install failed with EAI_AGAIN (DNS resolution of registry.npmjs.org). A branch-scoped GitHub Actions check is configured to attempt the install, print the generated lockfile, import Three.js, and run the tests. The workflow has read-only repository permissions; it cannot publish or commit. Its definition is the only feature-related file outside this directory, as GitHub requires workflows under .github/workflows. Installation and browser verification remain unconfirmed until evidence is available.
+
+### Verified installation — 2026-12-29
+
+GitHub Actions run [52606376685](https://github.com/SeJay134/Portfolio-JS-HTML-CSS-AI/actions/runs/52606376685) completed successfully. npm installed Three.js 0.179.1; the import reported revision 179. All three orbital unit tests passed (zero failures). The exact npm-generated package-lock.json was recovered from the successful job log and committed. Subsequent installations should use npm ci, including the branch-scoped dependency check. Browser rendering, actual visual quality and WebGL performance are still unverified; the main site and its dependencies have not been changed.
