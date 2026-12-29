@@ -69,3 +69,7 @@ Node.js 22.16.0 and npm 10.9.2 were available in the assistant's environment. Th
 ### Verified installation — 2026-12-29
 
 GitHub Actions run [52606376685](https://github.com/SeJay134/Portfolio-JS-HTML-CSS-AI/actions/runs/52606376685) completed successfully. npm installed Three.js 0.179.1; the import reported revision 179. All three orbital unit tests passed (zero failures). The exact npm-generated package-lock.json was recovered from the successful job log and committed. Subsequent installations should use npm ci, including the branch-scoped dependency check. Browser rendering, actual visual quality and WebGL performance are still unverified; the main site and its dependencies have not been changed.
+
+## Static browser preview
+
+Build the independent prototype with `npm ci` followed by `node scripts/build-preview.mjs`. The static output is `dist/`, including the required local Three.js build and environment helper, with the MIT license. The intended deployment is an isolated Vercel preview project, separate from the existing portfolio. No homepage integration or production promotion is authorized at this stage. Browser testing is still required.
