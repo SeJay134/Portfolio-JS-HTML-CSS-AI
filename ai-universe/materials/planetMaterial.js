@@ -4,10 +4,10 @@ import * as THREE from 'three';
 export function planetMaterial(color) {
   return new THREE.MeshPhysicalMaterial({
     color: new THREE.Color(color).lerp(new THREE.Color(0xffffff), .45),
-    metalness: .08, roughness: .065, clearcoat: 1, clearcoatRoughness: .08,
+    metalness: .08, roughness: .045, clearcoat: 1, clearcoatRoughness: .08,
     iridescence: .85, iridescenceIOR: 1.45, iridescenceThicknessRange: [120, 440],
-    transparent: true, opacity: .28, depthWrite: false,
-    side: THREE.FrontSide, envMapIntensity: 1.55
+    transparent: true, opacity: .24, depthWrite: false,
+    side: THREE.FrontSide, envMapIntensity: 1.65
   });
 }
 

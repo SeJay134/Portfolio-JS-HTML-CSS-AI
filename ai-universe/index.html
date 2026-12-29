@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AI Universe | 0.4.0</title>
+<title>AI Universe | 0.5.0</title>
 <link rel="stylesheet" href="./styles/prototype.css">
 <script type="importmap">
 {"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}
@@ -12,7 +12,7 @@
 <body>
 <main class="universe-demo">
   <header class="demo-copy">
-    <p class="eyebrow">AI UNIVERSE / 0.4.0</p>
+    <p class="eyebrow">AI UNIVERSE / 0.5.0</p>
     <h1>Beyond the<br class="desktop-break"> interface.</h1>
     <p>Intelligence in orbit.</p>
   </header>
@@ -21,7 +21,21 @@
     <button id="motion" type="button" hidden>Pause motion</button>
     <p id="status" role="status">Loading the 3D scene.</p>
     <h2>Expertise</h2>
-    <ul class="expertise"><li>AI</li><li>Web development</li><li>AI agents</li><li>Applications</li><li>Python</li><li>RAG</li><li>Automation</li></ul>
+    <p class="selection-hint">Choose a planet or a direction below.</p>
+    <ul class="expertise" aria-label="Expertise directions">
+      <li><button data-planet="AI" aria-pressed="false" aria-controls="details">AI</button></li>
+      <li><button data-planet="WEB" aria-pressed="false" aria-controls="details">Web development</button></li>
+      <li><button data-planet="AGENTS" aria-pressed="false" aria-controls="details">AI agents</button></li>
+      <li><button data-planet="APPS" aria-pressed="false" aria-controls="details">Applications</button></li>
+      <li><button data-planet="PYTHON" aria-pressed="false" aria-controls="details">Python</button></li>
+      <li><button data-planet="RAG" aria-pressed="false" aria-controls="details">RAG</button></li>
+      <li><button data-planet="AUTOMATION" aria-pressed="false" aria-controls="details">Automation</button></li>
+    </ul>
+    <section id="details" class="details" aria-label="Selected expertise" hidden>
+      <button id="close-details" type="button" aria-label="Close expertise details">Close ×</button>
+      <div aria-live="polite" aria-atomic="true"><p class="detail-tag">EXPLORE / <span id="detail-key"></span></p>
+      <h2 id="detail-title"></h2><p id="detail-description"></p></div>
+    </section>
   </section>
 </main>
 <script type="module" src="./index.js"></script>
