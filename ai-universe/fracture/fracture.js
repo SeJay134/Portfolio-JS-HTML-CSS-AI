@@ -1,203 +1,219 @@
 import * as THREE from 'three';
 
-// Normalized screen coordinates. The opening and the solid surround share the
-// same jagged edge; the latter writes depth so nearer objects can cross it.
-export function fractureOutline(count=80) {
+const tau=Math.PI*2;
+const rand=i=>THREE.MathUtils.euclideanModulo(Math.sin(i*78.233+4.17)*43758.5453,1);
+export function fractureOutline(count=80){
   return Array.from({length:count},(_,i)=>{
-    const a=i*2*Math.PI/count;
-    const jag=1+.052*Math.sin(i*.71)+.034*Math.sin(i*1.31)+.018*Math.cos(i*2.47);
+    const a=tau*(i+.58*(rand(i)-.5))/count;
     const x=Math.cos(a),y=Math.sin(a);
-    const bias=1+.14*Math.sin(a*3+.7)+.09*Math.cos(a*2-1.1)+.075*Math.sin(a*5+.4);
-    const inner=[x*.92*jag*bias+.045,y*.87*jag*bias-.025];
-    const k=1.35/Math.max(Math.abs(x),Math.abs(y));
-    return {inner,outer:[x*k,y*k]};
+    const notch=(center,width)=>Math.max(0,1-Math.abs(Math.atan2(Math.sin(a-center),Math.cos(a-center)))/width);
+    const r=.91+.06*Math.cos(3*a+.8)+.046*Math.sin(7*a)+.036*Math.cos(11*a)
+      +.115*(rand(i+81)-.5)-.165*notch(2.48,.14)-.12*notch(5.75,.08)
+      +.21*notch(.42,.12)+.17*notch(3.84,.19);
+    const k=1.43/Math.max(Math.abs(x),Math.abs(y));
+    return {inner:[x*r+.038,y*r*.94-.024],outer:[x*k,y*k]};
   });
 }
-function ringGeometry(outline, wall=false, solid=false) {
-  const pos=[],colors=[];
-  const put=(p,z,c,alpha=1)=>{pos.push(p[0],p[1],z);colors.push(c.r,c.g,c.b,alpha);};
-  const mix=(p,q,t)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t];
-  const outer=new THREE.Color(0x080b18), rim=new THREE.Color(0x98dfff), back=new THREE.Color(0x0d1630);
-  for(let i=0;i<outline.length;i++){
-    const a=outline[i],b=outline[(i+1)%outline.length];
-    const tint=.5+.5*Math.sin(i*2.4);
-    const edge=wall ? outer.clone().lerp(rim,.23+.68*tint) : outer;
-    if(solid){
-      // A few disconnected, fully opaque slabs provide true depth occlusion.
-      if(Math.sin(i*.31+1.4)+.4*Math.sin(i*.91)<.12)continue;
-      const a0=mix(a.inner,a.outer,.55+.12*Math.sin(i*.8)),b0=mix(b.inner,b.outer,.55+.12*Math.sin((i+1)*.8));
-      put(a0,-.025,outer);put(a.outer,-.025,outer);put(b.outer,-.025,outer);
-      put(a0,-.025,outer);put(b.outer,-.025,outer);put(b0,-.025,outer);
-    }else if(wall){
-      // Offset the rear lip laterally so even a front view shows the cut.
-      const lip=p=>[p[0]*.991+.003,p[1]*.991-.004];
-      const u=lip(a.inner),v=lip(b.inner);
-      put(a.inner,0,edge,.82);put(b.inner,0,edge,.82);put(v,-.13,back,.72);
-      put(a.inner,0,edge,.82);put(v,-.13,back,.72);put(u,-.13,back,.72);
-    }else{
-      const steps=[0,.12,.31,.59,1],alpha=[.48,.61,.76,.90,1];
-      for(let j=0;j<steps.length-1;j++){
-        const r=steps[j],s=steps[j+1],c=edge.clone().lerp(outer,r),d=edge.clone().lerp(outer,s);
-        const a0=mix(a.inner,a.outer,r),a1=mix(a.inner,a.outer,s);
-        const b0=mix(b.inner,b.outer,r),b1=mix(b.inner,b.outer,s);
-        put(a0,0,c,alpha[j]);put(a1,0,d,alpha[j+1]);put(b1,0,d,alpha[j+1]);
-        put(a0,0,c,alpha[j]);put(b1,0,d,alpha[j+1]);put(b0,0,c,alpha[j]);
-      }
+
+function geometry(points,alpha){
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(points,3));
+  if(alpha)g.setAttribute('strength',new THREE.Float32BufferAttribute(alpha,1));
+  g.computeVertexNormals();
+  return g;
+}
+
+// Join both faces with a chipped bevel. Shared endpoints keep the cut watertight.
+function cut(outline){
+  const shell=[],facets=[];
+  const strip=(list,a,b,c,d)=>list.push(...a,...b,...c,...a,...c,...d);
+  const rows=outline.map(({inner:[x,y],outer},i)=>{
+    const k=.964+.033*rand(i+155);
+    return [[...outer,0],[x,y,0],[x*k+.009*(rand(i)-.5),y*k,-.037-.034*rand(i+16)],
+      [x*.985,y*.985,-.108],[...outer,-.108]];
+  });
+  rows.forEach((a,i)=>{
+    const b=rows[(i+1)%rows.length];
+    for(let j=0;j<4;j++)strip(j===0||j===3?shell:facets,a[j],b[j],b[j+1],a[j+1]);
+  });
+  return [geometry(shell),geometry(facets)];
+}
+
+function cracks(outline){
+  const points=[],alpha=[];
+  function branch(x,y,a,width,n,seed){
+    for(let j=0;j<n;j++){
+      const t=j/n, s=seed+j*7;
+      const dir=a+(rand(s)-.5)*.88;
+      const len=(.019+.058*rand(s+1))*(n<6?.62:1);
+      const u=Math.cos(dir),v=Math.sin(dir);
+      const X=x+u*len,Y=y+v*len;
+      const h=width*(1-t),k=width*(1-t-1/n);
+      const A=[x-v*h,y+u*h,.002],B=[x+v*h,y-u*h,.002];
+      const C=[X+v*k,Y-u*k,.002],D=[X-v*k,Y+u*k,.002];
+      points.push(...A,...B,...C,...A,...C,...D);
+      const intensity=(.36+.45*rand(s+2))*(1-t);
+      alpha.push(intensity,intensity,intensity*.7,intensity,intensity*.7,intensity*.7);
+      if(n>=6&&rand(s+3)>.69)branch(X,Y,dir+(rand(s+4)>.5?1:-1)*.79,width*.54,4,s+324);
+      x=X;y=Y;
     }
   }
-  const geo=new THREE.BufferGeometry();
-  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
-  geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,4));
-  geo.computeVertexNormals();
-  return geo;
+  outline.forEach(({inner:[x,y]},i)=>{
+    if(rand(231+i)>.79)branch(x,y,Math.atan2(y,x)+rand(i)-.5,.0017+.002*rand(i+71),6+Math.floor(rand(i)*6),i*14);
+  });
+  return geometry(points,alpha);
 }
-function makeShardGeometry(i){
-  const shape=new THREE.Shape();
-  shape.moveTo(-.50,-.35);shape.lineTo(.52,-.17+.12*Math.sin(i*2));
-  shape.lineTo(.08+.22*Math.sin(i),.56);shape.lineTo(-.25-.12*Math.cos(i),.18);shape.closePath();
-  const geo=new THREE.ExtrudeGeometry(shape,{depth:.12,bevelEnabled:true,bevelThickness:.035,bevelSize:.025,bevelSegments:1,steps:1});
-  geo.center();return geo;
+
+function shard(i){
+  const contour=new THREE.Shape();
+  const count=4+i%4;
+  for(let j=0;j<count;j++){
+    const a=tau*(j+.4*rand(i+j))/count,r=.28+.32*rand(i*13+j);
+    contour[j?'lineTo':'moveTo'](r*Math.cos(a),r*Math.sin(a)*(.46+.5*rand(i)));
+  }
+  contour.closePath();
+  const g=new THREE.ExtrudeGeometry(contour,{depth:.055+.15*rand(i+4),bevelThickness:.018,bevelSize:.018,bevelSegments:1,steps:1});
+  return g.center();
 }
+
 export function createFracture(camera){
-  const outline=fractureOutline();
-  const layer=new THREE.Group();
-  camera.add(layer);
-  const face=new THREE.Mesh(ringGeometry(outline),new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,transparent:true,depthWrite:false}));
-  const wall=new THREE.Mesh(ringGeometry(outline,true),new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,transparent:true,depthWrite:false}));
-  const edgePoints=[];
-  for(let i=0;i<outline.length;i++)if(Math.sin(i*1.73)>.44){edgePoints.push(new THREE.Vector3(...outline[i].inner,.015),new THREE.Vector3(...outline[(i+1)%outline.length].inner,.015));}
-  const edge=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(edgePoints),new THREE.LineBasicMaterial({color:0xd2f6ff,transparent:true,opacity:.76,depthWrite:false}));
-  const slabs=new THREE.Mesh(ringGeometry(outline,false,true),new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}));
-  layer.add(slabs,face,wall,edge);
-  // Fold independent triangular panes toward the viewer along their outer hinges.
-  const panes=[], highlights=[], shadows=[], shade=[];
-  for(let i=2;i<outline.length;i+=5+(i%3)){
-    const a=outline[i].inner,b=outline[(i+2)%outline.length].inner;
-    const lift=.42+.48*(.5+.5*Math.sin(i*3.2));
-    const u=[a[0]*1.095,a[1]*1.095,.04];
-    const v=[b[0]*1.095,b[1]*1.095,.04];
-    const tip=[a[0]*.96+(b[0]-a[0])*.31,a[1]*.96+(b[1]-a[1])*.31,lift];
-    panes.push(...u,...v,...tip);
-    highlights.push(...u,...tip,...tip,...v);
-    // Contact shadow with a feathered penumbra displaced from the key light.
-    const center=[(u[0]+v[0]+tip[0])/3+.024,(u[1]+v[1]+tip[1])/3-.032];
-    const tri=[u,v,tip];
-    for(let j=0;j<3;j++){
-      shadows.push(...center,.018);
-      for(const q of [tri[j],tri[(j+1)%3]])
-        shadows.push(center[0]+1.55*(q[0]-center[0]+.024),center[1]+1.55*(q[1]-center[1]-.032),.018);
-      shade.push(0,0,0,.96, 0,0,0,.04, 0,0,0,.04);
-    }
+  const outline=fractureOutline(137);
+  const root=new THREE.Group(),layer=new THREE.Group();
+  camera.add(root);root.add(layer);
+  const viewport=new THREE.Vector2();
+  const frame={value:null},time={value:0},power={value:1};
+  const centers=Array.from({length:7},()=>new THREE.Vector3());
+  const colors=centers.map(()=>new THREE.Color(0));
+  function glass(amount){
+    const material=new THREE.ShaderMaterial({
+      side:THREE.DoubleSide,transparent:true,depthWrite:false,depthTest:false,
+      uniforms:{frame,viewport:{value:viewport},time,power,amount:{value:amount},
+        centers:{value:centers},tints:{value:colors}},
+      vertexShader:`
+        varying vec3 N;
+        void main(){
+          N=normalize(normalMatrix*normal);
+          gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+        }`,
+      fragmentShader:`
+        uniform sampler2D frame;
+        uniform vec2 viewport;
+        uniform vec3 centers[7],tints[7];
+        uniform float time,power,amount;
+        varying vec3 N;
+        void main(){
+          vec2 uv=gl_FragCoord.xy/viewport;
+          if(amount<.1){gl_FragColor=vec4(.055,.07,.12,amount);return;}
+          vec3 n=normalize(N)*(gl_FrontFacing?1.:-1.);
+          float rim=pow(1.-abs(n.z),2.);
+          vec2 delta=n.xy*(.011+.014*rim)*amount;
+          vec3 color=texture2D(frame,uv+delta).rgb;
+          color.r=texture2D(frame,uv+delta*1.09).r;
+          color.b=texture2D(frame,uv+delta*.91).b;
+          vec3 reflection=vec3(0.);
+          for(int i=0;i<7;i++){
+            vec2 d=(uv-centers[i].xy)*vec2(viewport.x/viewport.y,1.);
+            float dist=length(d)/max(.01,centers[i].z);
+            reflection+=tints[i]*exp(-dist*1.18)*(i==0?power:1.);
+          }
+          float glint=pow(max(0.,dot(n,normalize(vec3(-.62,.58+.14*sin(time*.49),.55)))),16.);
+          float streak=pow(max(0.,dot(n,normalize(vec3(.71,-.42,.49)))),26.);
+          color=color*.85+vec3(.033,.046,.061)+reflection*(.26+rim)
+            +vec3(.86,.94,1.)*(glint+.76*streak)*(.72+.28*power);
+          gl_FragColor=vec4(color,clamp(amount*(.47+.29*rim)+glint,.1,.92));
+        }`
+    });
+    material.forceSinglePass=true;
+    return material;
   }
-  const geometry=values=>{
-    const g=new THREE.BufferGeometry();
-    g.setAttribute('position',new THREE.Float32BufferAttribute(values,3));
-    return g;
-  };
-  const folded=geometry(panes);
-  folded.computeVertexNormals();
-  const glass=new THREE.Mesh(folded,new THREE.MeshPhysicalMaterial({
-    color:0xb9d7ff,transmission:.68,thickness:.26,ior:1.48,roughness:.1,
-    clearcoat:1,side:THREE.DoubleSide,depthWrite:false,envMapIntensity:1.3
-  }));
-  glass.name='Folded glass';
-  const shadowGeometry=geometry(shadows);
-  shadowGeometry.setAttribute('color',new THREE.Float32BufferAttribute(shade,4));
-  const shadow=new THREE.Mesh(shadowGeometry,new THREE.MeshBasicMaterial({
-    vertexColors:true,side:THREE.DoubleSide,transparent:true,depthWrite:false
-  }));
-  shadow.name='Pane shadows';
-  const glints=new THREE.LineSegments(geometry(highlights),new THREE.LineBasicMaterial({
-    color:0xc4ecff,transparent:true,opacity:.49,depthWrite:false,blending:THREE.AdditiveBlending
-  }));
-  layer.add(glass,shadow,glints);
-  // Angular hairline cracks extend away from the aperture into the page.
-  const cracks=[];
-  for(let i=1;i<outline.length;i+=6){
-    const [x,y]=outline[i].inner;
-    let prev=new THREE.Vector3(x,y,.035);
-    for(let j=1;j<=7;j++){
-      const t=j*.073, bend=.034*Math.sin(i*7+j*4.3)+.12*t*Math.cos(i);
-      const next=new THREE.Vector3(x*(1+t)-y*bend,y*(1+t)+x*bend,.035);
-      cracks.push(prev,next);
-      if(j===1||j===3){
-        const sign=j===1?1:-1;
-        const fork=next.clone().add(new THREE.Vector3(.05*x-sign*.067*y,.05*y+sign*.067*x,0));
-        cracks.push(next,fork,fork,fork.clone().add(new THREE.Vector3(.085*x,.085*y,0)));
-      }
-      prev=next;
-    }
+  function mesh(parent,g,m,name,order){
+    const obj=new THREE.Mesh(g,m);
+    obj.name=name;obj.renderOrder=order;parent.add(obj);return obj;
   }
-  const fissures=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(cracks),
-    new THREE.LineBasicMaterial({color:0xa7daff,blending:THREE.AdditiveBlending,transparent:true,opacity:.54,depthWrite:false}));
-  layer.add(fissures);
-  const shards=new THREE.Group();camera.add(shards);
-  const geometries=[0,1,2].map(makeShardGeometry);
-  const materials=[0xbdeaff,0x94bdff,0xcbbdff].map(color=>
-    new THREE.MeshPhysicalMaterial({color,transmission:.76,thickness:.18,ior:1.5,
-      depthWrite:false,side:THREE.DoubleSide,roughness:.08,clearcoat:1,
-      metalness:.14,envMapIntensity:1.6,flatShading:true}));
-  const debris=Array.from({length:10},(_,i)=>{
-    const a=i*2.399963;
-    const mesh=new THREE.Mesh(geometries[i%3],materials[i%3]);
-    const bevel=new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry,32),
-      new THREE.LineBasicMaterial({color:0xc8edff,transparent:true,opacity:.47,depthWrite:false}));
-    mesh.add(bevel);
-    shards.add(mesh);
-    const s=i%4===0?.48+.16*Math.sin(i):.14+.17*(.5+.5*Math.cos(i*3.7));
-    mesh.name='Floating glass';
-    mesh.scale.setScalar(s*(i%4===0?2.3:2.7));
-    return {mesh,a,i,s,rad:.965+.11*Math.sin(i*4.2),depth:2.8*Math.sin(i*2.8)+.35};
+  const [skin,wall]=cut(outline);
+  mesh(layer,skin,glass(.053),'Glass skin',1);
+  mesh(layer,wall,glass(1),'Cut facets',2);
+  mesh(layer,cracks(outline),new THREE.ShaderMaterial({
+    transparent:true,side:THREE.DoubleSide,depthWrite:false,depthTest:false,
+    vertexShader:`attribute float strength; varying float a;
+      void main(){a=strength;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`varying float a;void main(){gl_FragColor=vec4(.79,.84,.9,a*.72);}`
+  }),'Fissures',3);
+  const chips=Array.from({length:10},(_,i)=>{
+    const obj=mesh(root,shard(i),glass(.52+.44*rand(i)),'Floating glass',5);
+    const anchor=outline[(i*53+13)%outline.length].inner;
+    return {obj,anchor,near:.57+.38*rand(i+90),size:i%3===0?.18:.047+.07*rand(i)};
   });
-  // Point particles follow the fracture edge rather than filling the text area.
-  const dustCount=125,positions=new Float32Array(dustCount*3);
-  const dustGeo=new THREE.BufferGeometry();
-  dustGeo.setAttribute('position',new THREE.BufferAttribute(positions,3).setUsage(THREE.DynamicDrawUsage));
-  const dust=new THREE.Points(dustGeo,new THREE.PointsMaterial({color:0x9fbaff,size:.024,transparent:true,opacity:.62,depthWrite:false,blending:THREE.AdditiveBlending}));
-  dust.frustumCulled=false;shards.add(dust);
-  const microCount=68;
-  const micro=new THREE.InstancedMesh(geometries[0],new THREE.MeshStandardMaterial({color:0x9bceff,transparent:true,opacity:.38,depthWrite:false}),microCount);
-  micro.instanceMatrix.setUsage(THREE.DynamicDrawUsage);micro.frustumCulled=false;shards.add(micro);
-  const dummy=new THREE.Object3D();
-  const edgeAt=a=>outline[Math.floor(((a%(2*Math.PI)+2*Math.PI)%(2*Math.PI))/(2*Math.PI)*outline.length)].inner;
-  let w=1,h=1,depth=12,centerX=0;
+  const dust=new THREE.Points(new THREE.BufferGeometry(),new THREE.PointsMaterial({
+    color:0xd9efff,size:.009,transparent:true,opacity:.55,depthWrite:false,depthTest:false
+  }));
+  const positions=new THREE.BufferAttribute(new Float32Array(110*3),3).setUsage(THREE.DynamicDrawUsage);
+  dust.geometry.setAttribute('position',positions);
+  const grit=new THREE.InstancedMesh(shard(11),new THREE.MeshBasicMaterial({
+    color:0xd9ecff,transparent:true,opacity:.31,depthWrite:false,depthTest:false
+  }),57);
+  grit.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  dust.frustumCulled=grit.frustumCulled=false;
+  root.add(dust,grit);
+  root.traverse(o=>o.layers.set(1));
+  const dummy=new THREE.Object3D(),pos=new THREE.Vector3();
+  let w=1,h=1,depth=3;
   return {
     resize(distance,offset=0,wide=false){
-      // Keep even the nearest debris behind the full orbital envelope.
-      depth=distance+12;
-      h=depth*Math.tan(THREE.MathUtils.degToRad(camera.fov/2));w=h*camera.aspect*(wide ? .72 : 1);
-      centerX=offset*.90;layer.position.set(centerX,0,-depth);layer.scale.set(w,h,1);
-      layer.updateMatrix();
+      depth=Math.min(3.2,distance*.24);
+      h=depth*Math.tan(camera.fov*Math.PI/360);
+      w=h*camera.aspect*(wide?.72:1);
+      layer.scale.set(w,h,1);
+      layer.position.set(offset,0,-depth);
     },
     update(t,px,py){
-      fissures.material.opacity=.46+.09*Math.sin(t*.63);
-      edge.material.opacity=.47+.13*Math.sin(t*.8);
-      for(const d of debris){
-        const {mesh,a,i,rad}=d;
-        const f=rad+.065*Math.sin(t*.27+i);
-        const [ex,ey]=edgeAt(a);
-        mesh.position.set(centerX+ex*w*f+px*.14,ey*h*f+py*.12,-depth+d.depth+.35*Math.sin(t*.27+i));
-        mesh.rotation.set(i*.63+t*(.09+i%3*.02),i*.38+t*.11,i*.57+t*.065);
+      time.value=t;
+      for(const [i,{obj,anchor:[x,y],near,size}] of chips.entries()){
+        const z=near+.02*Math.sin(i+t*.32);
+        const r=.99+.046*Math.cos(i+t*.19);
+        obj.position.set(w*z*(x*r+px*.12*(1-z)),h*z*(y*r-py*.12*(1-z)),-depth*z);
+        obj.scale.setScalar(Math.min(w,h)*size*z);
+        obj.rotation.set(i+t*.13,i*.73+t*(.08+.07*rand(i)),i*2.16-t*.06);
       }
-      for(let i=0;i<microCount;i++){
-        const a=i*2.399963,[ex,ey]=edgeAt(a);
-        const r=.94+.23*(.5+.5*Math.sin(i*3.73))+.025*Math.sin(t*.35+i);
-        const z=-depth+3.5*Math.sin(i*2.31)+.20*Math.cos(t*.3+i);
-        const size=.027+.105*Math.pow(.5+.5*Math.cos(i*5.31),2);
-        dummy.position.set(centerX+ex*w*r+px*.10,ey*h*r+py*.08,z);
-        dummy.rotation.set(i*.51+t*.12,i*.78+t*.08,i*.29-t*.09);
-        dummy.scale.setScalar(size);dummy.updateMatrix();
-        micro.setMatrixAt(i,dummy.matrix);
+      for(let i=0;i<positions.count;i++){
+        const [x,y]=outline[(37*i+7)%outline.length].inner;
+        const z=.65+.34*rand(i),r=.94+.15*rand(72+i)+.028*Math.sin(i+t*.35);
+        const X=w*z*(x*r+px*.08*(1-z)),Y=h*z*(y*r-py*.08*(1-z));
+        positions.setXYZ(i,X,Y,-depth*z);
+        if(i<grit.count){
+          dummy.position.set(X,Y,-depth*z);
+          dummy.rotation.set(i+t*.11,2*i-t*.17,i*3.1);
+          dummy.scale.setScalar((.009+.041*rand(i+81))*z*Math.min(w,h));
+          dummy.updateMatrix();grit.setMatrixAt(i,dummy.matrix);
+        }
       }
-      micro.instanceMatrix.needsUpdate=true;
-      const attr=dustGeo.attributes.position;
-      for(let i=0;i<dustCount;i++){
-        const a=i*2.399963;
-        const [ex,ey]=edgeAt(a);
-        const r=.74+.46*(.5+.5*Math.sin(i*3.1+t*.24));
-        attr.setXYZ(i,centerX+ex*w*r+px*.08,ey*h*r+py*.06,-depth+3.5*Math.sin(i*2.5+t*.15));
+      positions.needsUpdate=grit.instanceMatrix.needsUpdate=true;
+    },
+    // Copy the completed color buffer once, including transparent planets.
+    composite(renderer,scene,planets,brightness){
+      renderer.getDrawingBufferSize(viewport);
+      if(frame.value?.image.width!==viewport.x||frame.value.image.height!==viewport.y){
+        frame.value?.dispose();
+        frame.value=new THREE.FramebufferTexture(viewport.x,viewport.y);
+        frame.value.minFilter=frame.value.magFilter=THREE.LinearFilter;
+        renderer.initTexture(frame.value);
       }
-      attr.needsUpdate=true;
-    }
+      renderer.copyFramebufferToTexture(frame.value);
+      power.value=brightness;
+      planets.forEach(({group,spec},i)=>{
+        group.getWorldPosition(pos).project(camera);
+        centers[i].set(.5+.5*pos.x,.5+.5*pos.y,i===0?.29:.135);
+        colors[i].setHex(spec.color);
+      });
+      const mask=camera.layers.mask,clear=renderer.autoClear;
+      try{
+        renderer.autoClear=false;
+        camera.layers.set(1);
+        renderer.render(scene,camera);
+      }finally{
+        camera.layers.mask=mask;renderer.autoClear=clear;
+      }
+    },
+    dispose(){frame.value?.dispose();}
   };
 }

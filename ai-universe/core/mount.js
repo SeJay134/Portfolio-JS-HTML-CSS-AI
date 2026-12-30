@@ -233,6 +233,7 @@ export async function mountUniverse(host, {onMotionChange = () => {}, onSelectio
       if(obj.trail){updateTrail(obj.trail,obj.spec,orbitTime);obj.trail.material.opacity=selected ? .35+.4*obj.focus : .62;obj.orbitLine.material.opacity=selected ? .035+.22*obj.focus : .17;}
     }
     renderer.render(scene,camera);
+    fracture.composite(renderer,scene,all,power);
   };
   function resize() {
     const w = Math.max(1,host.clientWidth), h = Math.max(1,host.clientHeight);
@@ -305,6 +306,7 @@ export async function mountUniverse(host, {onMotionChange = () => {}, onSelectio
         if(obj.material)for(const mat of [obj.material].flat()){materials.add(mat);if(mat.map)textures.add(mat.map);}
       });
       for(const g of geometries)g.dispose();for(const m of materials)m.dispose();for(const t of textures)t.dispose();
+      fracture.dispose();
       target.dispose(); renderer.dispose(); renderer.domElement.remove();
       host.classList.remove('is-live');
     }
