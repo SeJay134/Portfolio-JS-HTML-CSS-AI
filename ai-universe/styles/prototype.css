@@ -68,7 +68,7 @@ button:focus-visible{outline:3px solid #f8d2a7;outline-offset:4px}
  .details{max-height:none;margin:0}
 }
 
-#motion{grid-area:scene;position:relative;align-self:start;justify-self:start;z-index:3;margin:8px 0 0 12px;font-size:.8rem}
+#motion{grid-area:scene;position:relative;inset:auto;align-self:start;justify-self:start;z-index:3;margin:8px 0 0 12px;font-size:.8rem}
 body.inspecting{overflow:hidden}
 .inspecting .demo-controls>:is(h2,.expertise,.selection-hint){display:revert;visibility:hidden}
 .inspecting .demo-controls>.expertise{display:flex}
@@ -80,7 +80,7 @@ body.inspecting{overflow:hidden}
 #close-details{position:absolute;right:12px;top:4px;border:none}
 #sheet-body{padding:0 1rem calc(1rem + env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain}
 @media(min-width:900px) and (min-aspect-ratio:6/5){
- #motion{position:absolute;top:1rem;left:1rem;grid-area:auto}
+ #motion{position:absolute;inset:1rem auto auto 1rem;grid-area:auto}
  .inspecting .demo-copy{visibility:hidden}
  #handle{display:none}
  .details:not([hidden]){left:4vw;bottom:50%;transform:translateY(50%);height:auto;max-height:82dvh;width:37vw;border-radius:20px}
