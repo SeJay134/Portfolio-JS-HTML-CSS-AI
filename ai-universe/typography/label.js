@@ -9,8 +9,8 @@ export function loadUniverseFont() {
 // Actual bevelled solid meshes, centered and scaled to fit within the shell.
 export function createLabel(name, radius, font) {
   const geometry = new TextGeometry(name, {
-    font, size: 1, depth: .17, curveSegments: 5,
-    bevelEnabled: true, bevelThickness: .035, bevelSize: .027, bevelSegments: 2
+    font, size: 1, depth: .22, curveSegments: 5,
+    bevelEnabled: true, bevelThickness: .047, bevelSize: .034, bevelSegments: 2
   });
   geometry.computeBoundingBox();
   const size = geometry.boundingBox.getSize(new THREE.Vector3());
@@ -18,7 +18,7 @@ export function createLabel(name, radius, font) {
   geometry.center();
   geometry.scale(scale, scale, scale);
   const front = new THREE.MeshStandardMaterial({
-    color: 0xf0ecff, metalness: .58, roughness: .22, emissive: 0xa2b6ff, emissiveIntensity: .22
+    color: 0xf0ecff, metalness: .62, roughness: .19, emissive: 0xa2b6ff, emissiveIntensity: .27
   });
   const sides = new THREE.MeshStandardMaterial({
     color: 0xd4a96e, metalness: .68, roughness: .22, emissive: 0x382055, emissiveIntensity: .25

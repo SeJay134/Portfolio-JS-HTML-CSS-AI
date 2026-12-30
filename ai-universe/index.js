@@ -29,7 +29,7 @@ try{
   if(selected)universe.select(selected);
   button.hidden=false;
   button.addEventListener('click',()=>universe.toggleMotion());
-  status.textContent='Live 3D prototype · Reality dissolution & interactive planets.';
+  status.textContent='Live 3D prototype · Cinematic universe · Select a planet.';
   window.addEventListener('pagehide',event=>{if(!event.persisted)universe.dispose();});
 }catch(error){
   console.warn('AI Universe fallback:',error);

@@ -14,7 +14,10 @@ export async function mountUniverse(host, {onMotionChange = () => {}, onSelectio
   const renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMappingExposure = 1.12;
+  // Desktop uses real screen-space transmission; phones retain the cheaper glass shell.
+  const premiumGlass=window.matchMedia('(min-width: 900px) and (pointer: fine)').matches;
+  renderer.transmissionResolutionScale=.65;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(45,1,.1,100);
   scene.add(camera);
@@ -25,12 +28,13 @@ export async function mountUniverse(host, {onMotionChange = () => {}, onSelectio
   const farStars=createStars(1150,22,48,12345,.065);
   const nearStars=createStars(260,13,21,7841,.055);
   scene.add(system,farStars,nearStars);
-  const central = createPlanet(core, font);
+  const central = createPlanet(core, font, premiumGlass);
   system.add(central.group);
   const orbiters = planets.map(spec => {
-    const obj = createPlanet(spec, font);
+    const obj = createPlanet(spec, font, premiumGlass);
     obj.trail=createTrail(spec);
-    system.add(obj.group,createOrbit(spec),obj.trail);
+    obj.orbitLine=createOrbit(spec);
+    system.add(obj.group,obj.orbitLine,obj.trail);
     return obj;
   });
   const all=[central,...orbiters];
@@ -40,7 +44,9 @@ export async function mountUniverse(host, {onMotionChange = () => {}, onSelectio
   const media = window.matchMedia('(prefers-reduced-motion: reduce)');
   let paused = media.matches, time = 0, last = 0, frame = 0, disposed = false;
   let visible = true;
-  let distance=17, px=0,py=0,tx=0,ty=0;
+  let distance=17, px=0,py=0,tx=0,ty=0,offset=0,wide=false;
+  const layout=window.matchMedia('(min-width: 900px) and (min-aspect-ratio: 6/5)');
+  function aim(){camera.position.set(-offset+px*.55,distance*.53-py*.33,distance*.848);camera.lookAt(-offset,0,0);}
   function pointer(event){if(event.pointerType==='touch')return;const rect=host.getBoundingClientRect();tx=(event.clientX-rect.left)/rect.width*2-1;ty=(event.clientY-rect.top)/rect.height*2-1;}
   function resetPointer(){tx=0;ty=0;}
   host.addEventListener('pointermove',pointer);host.addEventListener('pointerleave',resetPointer);
@@ -68,8 +74,7 @@ export async function mountUniverse(host, {onMotionChange = () => {}, onSelectio
   renderer.domElement.addEventListener('pointermove',hover);
   const render = (immediate=false) => {
     if(!paused){px+=(tx-px)*.055;py+=(ty-py)*.055;}
-    camera.position.set(px*.55,distance*.53-py*.33,distance*.848);
-    camera.lookAt(0,0,0);
+    aim();
     sky.update(px,py,time);
     fracture.update(time,px,py);
     farStars.rotation.y=time*.0015;
@@ -80,25 +85,27 @@ export async function mountUniverse(host, {onMotionChange = () => {}, onSelectio
       obj.focus=focusStep(obj.focus,selected===obj.spec.name?1:0,immediate||media.matches);
       origin.set(p.x,p.y,p.z);
       // Focus position in camera space, in front of the fracture and other planets.
-      focusTarget.set(0,0,-distance*.63).applyMatrix4(camera.matrixWorld);
+      focusTarget.set(offset*.63,0,-distance*.63).applyMatrix4(camera.matrixWorld);
       obj.group.position.copy(origin).lerp(focusTarget,obj.focus);
       const focusScale= obj===central?1.06:Math.min(2.1,1.12/obj.spec.radius);
-      obj.group.scale.setScalar(1+(focusScale-1)*obj.focus);
+      const quiet=selected && selected!==obj.spec.name ? .90 : 1;
+      obj.group.scale.setScalar(quiet+(focusScale-quiet)*obj.focus);
       updatePlanet(obj,obj===central?time*.7:time,camera);
-      if(obj.trail){updateTrail(obj.trail,obj.spec,time);obj.trail.material.opacity=.75*(1-obj.focus);}
+      if(obj.trail){updateTrail(obj.trail,obj.spec,time);obj.trail.material.opacity=selected ? .35+.4*obj.focus : .62;obj.orbitLine.material.opacity=selected ? .035+.18*obj.focus : .075;}
     }
     renderer.render(scene,camera);
   };
   function resize() {
     const w = Math.max(1,host.clientWidth), h = Math.max(1,host.clientHeight);
     camera.aspect = w/h;
-    distance = Math.max(16.0, 17.0/camera.aspect);
-    camera.position.set(0,distance*.53,distance*.848);
-    camera.lookAt(0,0,0);
+    wide=layout.matches;
+    distance=wide?Math.max(15.6,24/camera.aspect):Math.max(16.0,17.0/camera.aspect);
+    offset=wide?distance*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))*camera.aspect*.36:0;
+    aim();
     camera.updateProjectionMatrix();
     renderer.setSize(w,h);
     sky.resize();
-    fracture.resize(distance);
+    fracture.resize(distance,offset,wide);
     render();
   }
   function tick(now) {
@@ -124,6 +131,7 @@ export async function mountUniverse(host, {onMotionChange = () => {}, onSelectio
   resizeObserver.observe(host);
   intersection.observe(host);
   media.addEventListener('change',onPreference);
+  layout.addEventListener('change',resize);
   document.addEventListener('visibilitychange',sync);
   sync();
   return {
@@ -135,6 +143,7 @@ export async function mountUniverse(host, {onMotionChange = () => {}, onSelectio
       resizeObserver.disconnect(); intersection.disconnect();
       host.removeEventListener('pointermove',pointer);host.removeEventListener('pointerleave',resetPointer);
       media.removeEventListener('change',onPreference);
+      layout.removeEventListener('change',resize);
       document.removeEventListener('visibilitychange',sync);
       renderer.domElement.removeEventListener('pointerdown',press);
       renderer.domElement.removeEventListener('pointerup',release);

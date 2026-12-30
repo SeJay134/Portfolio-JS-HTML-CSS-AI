@@ -3,13 +3,26 @@ import { planetMaterial, energyMaterial, rimMaterial } from '../materials/planet
 import { createLabel } from '../typography/label.js';
 import { orbitPosition } from '../animations/orbit.js';
 
-export function createPlanet(spec, font) {
+export function createPlanet(spec, font, premium=false) {
   const group = new THREE.Group();
-  const mesh = new THREE.Mesh(new THREE.SphereGeometry(spec.radius, 48, 32), planetMaterial(spec.color));
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(spec.radius, 48, 32), planetMaterial(spec.color,premium));
   const energy = new THREE.Mesh(new THREE.SphereGeometry(spec.radius*.96, 36, 24), energyMaterial(spec.color));
   const rim = new THREE.Mesh(new THREE.SphereGeometry(spec.radius*1.003, 40, 28), rimMaterial(spec.color));
-  group.add(energy, createLabel(spec.name, spec.radius, font), mesh, rim);
-  return { group, mesh, energy, rim, spec };
+  const label=createLabel(spec.name,spec.radius,font);
+  group.add(energy,label,mesh,rim);
+  // Soft light outside the sphere. A small additive billboard avoids a full-screen bloom pass.
+  const halo=new THREE.Mesh(new THREE.PlaneGeometry(spec.radius*4.6,spec.radius*4.6),new THREE.ShaderMaterial({
+    transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+    uniforms:{tint:{value:new THREE.Color(spec.color)},strength:{value:spec.name==='AI' ? .48 : .12}},
+    vertexShader:`varying vec2 p;void main(){p=uv*2.0-1.0;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+    fragmentShader:`varying vec2 p;uniform vec3 tint;uniform float strength;
+    void main(){float r=length(p);float a=exp(-r*r*5.8)*(1.0-smoothstep(.65,1.0,r));gl_FragColor=vec4(tint,a*strength);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+    }`
+  }));
+  halo.position.z=-spec.radius*1.06;group.add(halo);
+  return {group,mesh,energy,rim,halo,label,spec};
 }
 export function createOrbit(spec) {
   const points = Array.from({length:161}, (_,i) => {
@@ -17,7 +30,7 @@ export function createOrbit(spec) {
     return new THREE.Vector3(p.x,p.y,p.z);
   });
   return new THREE.Line(new THREE.BufferGeometry().setFromPoints(points),
-    new THREE.LineBasicMaterial({color:spec.color, transparent:true, opacity:.16, depthWrite:false}));
+    new THREE.LineBasicMaterial({color:spec.color, transparent:true, opacity:.075, depthWrite:false}));
 }
 export function updatePlanet(obj, time, camera) {
   obj.group.quaternion.copy(camera.quaternion);
@@ -25,6 +38,8 @@ export function updatePlanet(obj, time, camera) {
   obj.energy.material.uniforms.time.value = time;
   obj.rim.material.uniforms.time.value = time;
   obj.mesh.rotation.y = time*.11;
+  obj.halo.material.uniforms.strength.value=(obj.spec.name==='AI' ? .42 : .10)+.055*Math.sin(time*.7)+.24*(obj.focus||0);
+  obj.label.rotation.y=.085*Math.sin(time*.27);
 }
 
 export function createTrail(spec) {

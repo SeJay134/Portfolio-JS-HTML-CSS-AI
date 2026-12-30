@@ -23,19 +23,21 @@ export function createSkyTexture() {
   const img=ctx.createImageData(w,h);
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
     const u=x/w,v=y/h;
-    const ridge=v-(.77-.62*u+.08*Math.sin(u*8));
+    const ridge=v-(.80-.60*u+.10*Math.sin(u*7));
     const n=cloud(u*7+1,v*7+2),detail=cloud(u*23-9,v*23+3);
     const lane=Math.exp(-ridge*ridge/ .035);
     const dust=Math.exp(-Math.pow((ridge+.025*Math.sin(u*15))/.035,2))*detail;
     const knots=Math.pow(Math.max(0,(n-.25)*1.6),2);
     const glow=lane*knots*(1-.55*dust);
+    const warm=Math.exp(-((u-.76)*(u-.76)*13+(v-.38)*(v-.38)*18))*cloud(u*11+3,v*11+7);
+    const cool=Math.exp(-((u-.55)*(u-.55)*10+(v-.57)*(v-.57)*16))*cloud(u*9-2,v*9+12);
     const core=lane*Math.pow(Math.max(0,(detail-.42)*2),3);
     const blue=cloud(u*5+30,v*5-7);
     const haze=.12*cloud(u*4,v*4);
     const k=(y*w+x)*4;
-    img.data[k]=Math.min(255,4+glow*(56+94*(1-blue))+core*135+haze*17);
-    img.data[k+1]=Math.min(255,7+glow*(36+81*blue)+core*95+haze*21);
-    img.data[k+2]=Math.min(255,19+glow*(108+78*blue)+core*100+haze*36);
+    img.data[k]=Math.min(255,4+glow*(56+94*(1-blue))+core*135+haze*17+warm*48+cool*8);
+    img.data[k+1]=Math.min(255,7+glow*(36+81*blue)+core*95+haze*21+warm*21+cool*30);
+    img.data[k+2]=Math.min(255,19+glow*(108+78*blue)+core*100+haze*36+warm*5+cool*72);
     img.data[k+3]=255;
   }
   ctx.putImageData(img,0,0);
@@ -71,7 +73,7 @@ export function createDeepSky(camera){
   const pts=pattern.map(([x,y])=>new THREE.Vector3(x,y,0));
   const pairs=[0,1,1,2,2,3,3,4,5,6,6,7,7,8];
   const geometry=new THREE.BufferGeometry().setFromPoints(pairs.map(i=>pts[i]));
-  group.add(new THREE.LineSegments(geometry,new THREE.LineBasicMaterial({color:0x8ba6e4,transparent:true,opacity:.20,depthWrite:false})));
+  group.add(new THREE.LineSegments(geometry,new THREE.LineBasicMaterial({color:0x8ba6e4,transparent:true,opacity:.13,depthWrite:false})));
   group.add(new THREE.Points(new THREE.BufferGeometry().setFromPoints(pts),new THREE.PointsMaterial({color:0xf2eaff,size:2.4,sizeAttenuation:false,transparent:true,opacity:.7,depthWrite:false})));
   return {
     resize(){

@@ -1,13 +1,14 @@
 import * as THREE from 'three';
 
 // A lightweight physical glass approximation; no expensive transmission pass on phones.
-export function planetMaterial(color) {
+export function planetMaterial(color,premium=false) {
   return new THREE.MeshPhysicalMaterial({
     color: new THREE.Color(color).lerp(new THREE.Color(0xffffff), .45),
-    metalness: .08, roughness: .045, clearcoat: 1, clearcoatRoughness: .08,
+    metalness: 0, roughness: premium ? .085 : .045, clearcoat: 1, clearcoatRoughness: .08,
     iridescence: .85, iridescenceIOR: 1.45, iridescenceThicknessRange: [120, 440],
-    transparent: true, opacity: .24, depthWrite: false,
-    side: THREE.FrontSide, envMapIntensity: 1.65
+    transmission: premium ? .94 : 0, thickness: .09, ior: 1.38,
+    transparent: !premium, opacity: premium ? 1 : .27, depthWrite: false,
+    side: THREE.FrontSide, envMapIntensity: 1.75
   });
 }
 
@@ -39,11 +40,11 @@ float fbm(vec3 p){return .55*noise3(p)+.28*noise3(p*2.03+7.0)+.12*noise3(p*4.17-
         vec3 q=n*2.5+vec3(time*.045,-time*.027,time*.012);
         float warp=fbm(q+vec3(8.0,2.0,-3.0));
         float f=fbm(q+vec3(warp*2.8,warp*1.6,warp*2.1));
-        float veil=pow(smoothstep(.24,.84,f),2.7);
+        float veil=pow(smoothstep(.18,.88,f),2.1);
         float filament=pow(max(0.0,1.0-abs(f-.56)*5.5),2.4)*smoothstep(.35,.82,warp);
         float speck=pow(noise3(n*120.0),22.0);
-        vec3 c=vec3(.004,.006,.018)+tint*(.023+veil*.23);
-        c+=mix(tint,vec3(.72,.29,.10),warp)*filament*.16+vec3(.68,.83,1.0)*speck*.8;
+        vec3 c=vec3(.004,.006,.018)+tint*(.016+veil*.35);
+        c+=mix(tint,vec3(.72,.29,.10),warp)*filament*.23+vec3(.68,.83,1.0)*speck*.8;
         gl_FragColor = vec4(c,1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

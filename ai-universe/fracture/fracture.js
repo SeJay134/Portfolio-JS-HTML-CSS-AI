@@ -7,13 +7,13 @@ export function fractureOutline(count=80) {
     const a=i*2*Math.PI/count;
     const jag=1+.072*Math.sin(i*2.71)+.042*Math.sin(i*5.13)+.035*Math.cos(i*.93);
     const x=Math.cos(a),y=Math.sin(a);
-    const bias=1+.12*Math.sin(a*3+.7)+.075*Math.cos(a*2-1.1);
-    const inner=[x*.92*jag*bias+.045,y*.78*jag*bias-.025];
+    const bias=1+.14*Math.sin(a*3+.7)+.09*Math.cos(a*2-1.1)+.075*Math.sin(a*5+.4);
+    const inner=[x*.92*jag*bias+.045,y*.80*jag*bias-.025];
     const k=1.35/Math.max(Math.abs(x),Math.abs(y));
     return {inner,outer:[x*k,y*k]};
   });
 }
-function ringGeometry(outline, wall=false) {
+function ringGeometry(outline, wall=false, solid=false) {
   const pos=[],colors=[];
   const put=(p,z,c,alpha=1)=>{pos.push(p[0],p[1],z);colors.push(c.r,c.g,c.b,alpha);};
   const mix=(p,q,t)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t];
@@ -21,12 +21,19 @@ function ringGeometry(outline, wall=false) {
   for(let i=0;i<outline.length;i++){
     const a=outline[i],b=outline[(i+1)%outline.length];
     const tint=.5+.5*Math.sin(i*2.4);
-    const edge=outer.clone().lerp(rim,.22+.34*tint);
-    if(wall){
+    const edge=outer.clone().lerp(rim,.14+.22*tint);
+    if(solid){
+      // A few disconnected, fully opaque slabs provide true depth occlusion.
+      if(Math.sin(i*.31+1.4)+.4*Math.sin(i*.91)<.12)continue;
+      const a0=mix(a.inner,a.outer,.55+.12*Math.sin(i*.8)),b0=mix(b.inner,b.outer,.55+.12*Math.sin((i+1)*.8));
+      put(a0,-.025,outer);put(a.outer,-.025,outer);put(b.outer,-.025,outer);
+      put(a0,-.025,outer);put(b.outer,-.025,outer);put(b0,-.025,outer);
+    }else if(wall){
+      if(Math.sin(i*.43)<-.25)continue;
       put(a.inner,0,edge,.64);put(b.inner,0,edge,.64);put(b.inner,-.28,back,.35);
       put(a.inner,0,edge,.64);put(b.inner,-.28,back,.35);put(a.inner,-.28,back,.35);
     }else{
-      const steps=[0,.16,.36,.63,1],alpha=[.16,.34,.72,.97,1];
+      const steps=[0,.12,.31,.59,1],alpha=[.05,.20,.39,.59,.80];
       for(let j=0;j<steps.length-1;j++){
         const r=steps[j],s=steps[j+1],c=edge.clone().lerp(outer,r),d=edge.clone().lerp(outer,s);
         const a0=mix(a.inner,a.outer,r),a1=mix(a.inner,a.outer,s);
@@ -44,8 +51,8 @@ function ringGeometry(outline, wall=false) {
 }
 function makeShardGeometry(i){
   const shape=new THREE.Shape();
-  shape.moveTo(-.50,-.35);shape.lineTo(.52,-.17);
-  shape.lineTo(.08+.12*Math.sin(i),.56);shape.lineTo(-.25,.18);shape.closePath();
+  shape.moveTo(-.50,-.35);shape.lineTo(.52,-.17+.12*Math.sin(i*2));
+  shape.lineTo(.08+.22*Math.sin(i),.56);shape.lineTo(-.25-.12*Math.cos(i),.18);shape.closePath();
   const geo=new THREE.ExtrudeGeometry(shape,{depth:.12,bevelEnabled:true,bevelThickness:.035,bevelSize:.025,bevelSegments:1,steps:1});
   geo.center();return geo;
 }
@@ -53,21 +60,22 @@ export function createFracture(camera){
   const outline=fractureOutline();
   const layer=new THREE.Group();
   camera.add(layer);
-  const face=new THREE.Mesh(ringGeometry(outline),new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,alphaHash:true}));
+  const face=new THREE.Mesh(ringGeometry(outline),new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,transparent:true,depthWrite:false}));
   const wall=new THREE.Mesh(ringGeometry(outline,true),new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,alphaHash:true}));
   const edgePoints=[];
   for(let i=0;i<outline.length;i++)if(Math.sin(i*1.73)>.15){edgePoints.push(new THREE.Vector3(...outline[i].inner,.015),new THREE.Vector3(...outline[(i+1)%outline.length].inner,.015));}
-  const edge=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(edgePoints),new THREE.LineBasicMaterial({color:0x7796e9,transparent:true,opacity:.40,depthWrite:false}));
-  layer.add(face,wall,edge);
+  const edge=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(edgePoints),new THREE.LineBasicMaterial({color:0x7796e9,transparent:true,opacity:.32,depthWrite:false}));
+  const slabs=new THREE.Mesh(ringGeometry(outline,false,true),new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}));
+  layer.add(slabs,face,wall,edge);
   // Angular hairline cracks extend away from the aperture into the page.
   const cracks=[];
-  for(let i=1;i<outline.length;i+=7){
+  for(let i=1;i<outline.length;i+=11){
     const p=outline[i].inner, q=outline[i].outer;
     const mid=[p[0]+(q[0]-p[0])*.32+.035*Math.sin(i),p[1]+(q[1]-p[1])*.32+.035*Math.cos(i)];
     const end=[p[0]+(q[0]-p[0])*.83,p[1]+(q[1]-p[1])*.83];
     cracks.push(new THREE.Vector3(...p,.025),new THREE.Vector3(...mid,.025),new THREE.Vector3(...mid,.025),new THREE.Vector3(...end,.025));
   }
-  layer.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(cracks),new THREE.LineBasicMaterial({color:0x526995,transparent:true,opacity:.20,depthWrite:false})));
+  layer.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(cracks),new THREE.LineBasicMaterial({color:0x526995,transparent:true,opacity:.16,depthWrite:false})));
   const shards=new THREE.Group();camera.add(shards);
   const geometries=[0,1,2].map(makeShardGeometry);
   const materials=[
@@ -94,20 +102,20 @@ export function createFracture(camera){
   micro.instanceMatrix.setUsage(THREE.DynamicDrawUsage);micro.frustumCulled=false;shards.add(micro);
   const dummy=new THREE.Object3D();
   const edgeAt=a=>outline[Math.floor(((a%(2*Math.PI)+2*Math.PI)%(2*Math.PI))/(2*Math.PI)*outline.length)].inner;
-  let w=1,h=1,depth=12;
+  let w=1,h=1,depth=12,centerX=0;
   return {
-    resize(distance){
+    resize(distance,offset=0,wide=false){
       depth=distance*.90;
-      h=depth*Math.tan(THREE.MathUtils.degToRad(camera.fov/2));w=h*camera.aspect;
-      layer.position.z=-depth;layer.scale.set(w,h,1);
+      h=depth*Math.tan(THREE.MathUtils.degToRad(camera.fov/2));w=h*camera.aspect*(wide ? .72 : 1);
+      centerX=offset*.90;layer.position.set(centerX,0,-depth);layer.scale.set(w,h,1);
       layer.updateMatrix();
     },
     update(t,px,py){
       for(const d of debris){
         const {mesh,a,i,rad}=d;
-        const f=rad+.035*Math.sin(t*.35+i);
+        const f=rad+.065*Math.sin(t*.27+i);
         const [ex,ey]=edgeAt(a);
-        mesh.position.set(ex*w*f+px*.14,ey*h*f+py*.12,-depth+d.depth+.35*Math.sin(t*.27+i));
+        mesh.position.set(centerX+ex*w*f+px*.14,ey*h*f+py*.12,-depth+d.depth+.35*Math.sin(t*.27+i));
         mesh.rotation.set(i*.63+t*(.09+i%3*.02),i*.38+t*.11,i*.57+t*.065);
       }
       for(let i=0;i<microCount;i++){
@@ -115,7 +123,7 @@ export function createFracture(camera){
         const r=.70+.48*(.5+.5*Math.sin(i*3.73))+.025*Math.sin(t*.35+i);
         const z=-depth+3.5*Math.sin(i*2.31)+.20*Math.cos(t*.3+i);
         const size=.027+.105*Math.pow(.5+.5*Math.cos(i*5.31),2);
-        dummy.position.set(ex*w*r+px*.10,ey*h*r+py*.08,z);
+        dummy.position.set(centerX+ex*w*r+px*.10,ey*h*r+py*.08,z);
         dummy.rotation.set(i*.51+t*.12,i*.78+t*.08,i*.29-t*.09);
         dummy.scale.setScalar(size);dummy.updateMatrix();
         micro.setMatrixAt(i,dummy.matrix);
@@ -126,7 +134,7 @@ export function createFracture(camera){
         const a=i*2.399963;
         const [ex,ey]=edgeAt(a);
         const r=.74+.46*(.5+.5*Math.sin(i*3.1+t*.24));
-        attr.setXYZ(i,ex*w*r+px*.08,ey*h*r+py*.06,-depth+3.5*Math.sin(i*2.5+t*.15));
+        attr.setXYZ(i,centerX+ex*w*r+px*.08,ey*h*r+py*.06,-depth+3.5*Math.sin(i*2.5+t*.15));
       }
       attr.needsUpdate=true;
     }
