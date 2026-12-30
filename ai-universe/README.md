@@ -2,7 +2,21 @@
 
 An autonomous, client-side 3D expertise visualization for Sergei's portfolio. The approved visual direction is a cosmic system behind a fractured website surface, with iridescent planets, volumetric lettering, stars and a central AI sphere. It must feel integrated into the page, not like an embedded rectangular image or iframe.
 
-## Status and development log
+## Current status — v0.7.0 (2026-12-30)
+
+Standalone preview source only. The desktop camera uses an asymmetric frustum
+centered at 71% of the canvas width. Compact layouts stay centered. The fit
+uses the maximum orbital radius including the shell. Each path has its own
+inclination and line of nodes. A common 72-second period keeps navigation
+targets separated. Selection slows the orbital clock to 25% without slowing
+material animation. Trails follow the same clock.
+
+Local verification: 8 orbit and interaction tests passed, including 7 canvas
+sizes and 720 samples at each of 9 camera positions in the unselected scene.
+These geometry checks exclude decorative debris, halos and focus transitions.
+Browser review and performance measurements remain open. Production unchanged.
+
+## Historical development log (earlier status notes are snapshots)
 
 - 2026-12-29 — Phase 0: repository inspected (React, TypeScript, Vite); dedicated feature branch created from main. Module structure and architecture documented. No production changes.
 - 2026-12-29 — Phase 1: isolated orbital prototype source added. Six configurable orbits, central AI sphere, physical materials, procedural stars, temporary camera-facing labels, pause control, reduced-motion support and static fallback. Orbit radius invariant checked in JavaScript; browser rendering and Node test suite not yet verified. npm registry unavailable in the development environment; dependency installation and lockfile generation remain open.

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { core, planets } from '../config/universe.js';
 import { createPlanet, createOrbit, updatePlanet, createTrail, updateTrail } from '../planets/createPlanet.js';
 import { nextSelection, focusStep } from '../interactions/expertise.js';
-import { orbitPosition } from '../animations/orbit.js';
+import { orbitPosition, framing } from '../animations/orbit.js';
 import { createFracture } from '../fracture/fracture.js';
 import { createDeepSky } from '../environment/deepSky.js';
 import { createStars } from '../environment/stars.js';
@@ -42,11 +42,14 @@ export async function mountUniverse(host, {onMotionChange = () => {}, onSelectio
   let selected=null, down=null;
   const raycaster=new THREE.Raycaster(), pointerNDC=new THREE.Vector2(), focusTarget=new THREE.Vector3(), origin=new THREE.Vector3();
   const media = window.matchMedia('(prefers-reduced-motion: reduce)');
-  let paused = media.matches, time = 0, last = 0, frame = 0, disposed = false;
+  let paused = media.matches, time = 0, orbitTime = 0, last = 0, frame = 0, disposed = false;
   let visible = true;
-  let distance=17, px=0,py=0,tx=0,ty=0,offset=0,wide=false;
+  let distance=17, px=0,py=0,tx=0,ty=0,wide=false;
   const layout=window.matchMedia('(min-width: 900px) and (min-aspect-ratio: 6/5)');
-  function aim(){camera.position.set(-offset+px*.55,distance*.53-py*.33,distance*.848);camera.lookAt(-offset,0,0);}
+  function aim(){
+    camera.position.set(px*.55,-py*.33,distance);
+    camera.lookAt(0,0,0);
+  }
   function pointer(event){if(event.pointerType==='touch')return;const rect=host.getBoundingClientRect();tx=(event.clientX-rect.left)/rect.width*2-1;ty=(event.clientY-rect.top)/rect.height*2-1;}
   function resetPointer(){tx=0;ty=0;}
   host.addEventListener('pointermove',pointer);host.addEventListener('pointerleave',resetPointer);
@@ -81,17 +84,17 @@ export async function mountUniverse(host, {onMotionChange = () => {}, onSelectio
     nearStars.rotation.y=time*.008+px*.016;nearStars.rotation.x=py*.012;
     camera.updateMatrixWorld();
     for(const obj of all){
-      const p=obj===central?{x:0,y:0,z:0}:orbitPosition(obj.spec,time);
+      const p=obj===central?{x:0,y:0,z:0}:orbitPosition(obj.spec,orbitTime);
       obj.focus=focusStep(obj.focus,selected===obj.spec.name?1:0,immediate||media.matches);
       origin.set(p.x,p.y,p.z);
       // Focus position in camera space, in front of the fracture and other planets.
-      focusTarget.set(offset*.63,0,-distance*.63).applyMatrix4(camera.matrixWorld);
+      focusTarget.set(0,0,-distance*.63).applyMatrix4(camera.matrixWorld);
       obj.group.position.copy(origin).lerp(focusTarget,obj.focus);
       const focusScale= obj===central?1.06:Math.min(2.1,1.12/obj.spec.radius);
       const quiet=selected && selected!==obj.spec.name ? .90 : 1;
       obj.group.scale.setScalar(quiet+(focusScale-quiet)*obj.focus);
       updatePlanet(obj,obj===central?time*.7:time,camera);
-      if(obj.trail){updateTrail(obj.trail,obj.spec,time);obj.trail.material.opacity=selected ? .35+.4*obj.focus : .62;obj.orbitLine.material.opacity=selected ? .035+.18*obj.focus : .075;}
+      if(obj.trail){updateTrail(obj.trail,obj.spec,orbitTime);obj.trail.material.opacity=selected ? .35+.4*obj.focus : .62;obj.orbitLine.material.opacity=selected ? .035+.18*obj.focus : .075;}
     }
     renderer.render(scene,camera);
   };
@@ -99,19 +102,25 @@ export async function mountUniverse(host, {onMotionChange = () => {}, onSelectio
     const w = Math.max(1,host.clientWidth), h = Math.max(1,host.clientHeight);
     camera.aspect = w/h;
     wide=layout.matches;
-    distance=wide?Math.max(15.6,24/camera.aspect):Math.max(16.0,17.0/camera.aspect);
-    offset=wide?distance*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))*camera.aspect*.36:0;
+    const frameFit=framing(planets,camera.aspect,wide,camera.fov);
+    distance=frameFit.distance;
+    camera.far=Math.max(100,distance+55);
+    camera.setViewOffset(w,h,w*(.5-frameFit.center),0,w,h);
     aim();
     camera.updateProjectionMatrix();
     renderer.setSize(w,h);
-    sky.resize();
-    fracture.resize(distance,offset,wide);
+    sky.resize(frameFit.center);
+    fracture.resize(distance,0,wide);
     render();
   }
   function tick(now) {
     frame = 0;
     if(disposed || paused || !visible || document.hidden) return;
-    if(last) time += Math.min((now-last)/1000,.05);
+    if(last) {
+      const dt=Math.min((now-last)/1000,.05);
+      time+=dt;
+      orbitTime+=dt*(selected ? .25 : 1);
+    }
     last = now;
     render();
     frame = requestAnimationFrame(tick);

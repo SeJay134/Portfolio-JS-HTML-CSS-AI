@@ -33,6 +33,6 @@ button:focus-visible{outline:3px solid #f8d2a7;outline-offset:4px}
  .demo-copy h1{font-size:clamp(3.1rem,5vw,6.6rem);margin:.32em 0}
  .desktop-break{display:initial}
  .demo-copy>p:last-child{font-size:1.2rem;margin:.8em 0 1.5em}
- .fallback-core{left:68%}
+ .fallback-core{left:71%}
 }
 @media(prefers-reduced-motion:reduce){.expertise button{transition:none}}

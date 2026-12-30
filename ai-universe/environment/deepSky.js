@@ -75,14 +75,17 @@ export function createDeepSky(camera){
   const geometry=new THREE.BufferGeometry().setFromPoints(pairs.map(i=>pts[i]));
   group.add(new THREE.LineSegments(geometry,new THREE.LineBasicMaterial({color:0x8ba6e4,transparent:true,opacity:.13,depthWrite:false})));
   group.add(new THREE.Points(new THREE.BufferGeometry().setFromPoints(pts),new THREE.PointsMaterial({color:0xf2eaff,size:2.4,sizeAttenuation:false,transparent:true,opacity:.7,depthWrite:false})));
+  let skyX=0, groupX=0;
   return {
-    resize(){
+    resize(center=.5){
       const h=2*65*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)),w=h*camera.aspect;
       const width=Math.max(w,h*896/640)*1.12;
+      skyX=(.5-center)*w;
       sky.scale.set(width,width*640/896,1);
       const ch=2*54*Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
+      groupX=(.5-center)*ch*camera.aspect;
       group.scale.set(ch*camera.aspect*.5,ch*.5,1);
     },
-    update(x,y,t){sky.position.x=x*.8+Math.sin(t*.023)*.22;sky.position.y=y*.6;group.position.x=x*.4;group.position.y=y*.3;}
+    update(x,y,t){sky.position.x=skyX+x*.8+Math.sin(t*.023)*.22;sky.position.y=y*.6;group.position.x=groupX+x*.4;group.position.y=y*.3;}
   };
 }
