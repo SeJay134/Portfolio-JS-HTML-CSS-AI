@@ -5,11 +5,11 @@ import * as THREE from 'three';
 export function planetMaterial(color,premium=false) {
   return new THREE.MeshPhysicalMaterial({
     color: new THREE.Color(color).lerp(new THREE.Color(0xffffff), .45),
-    metalness: 0, roughness: premium ? .085 : .045, clearcoat: 1, clearcoatRoughness: .08,
+    metalness: 0, roughness: premium ? .14 : .11, clearcoat: 1, clearcoatRoughness: .08,
     iridescence: .85, iridescenceIOR: 1.45, iridescenceThicknessRange: [120, 440],
     transmission: premium ? .94 : 0, thickness: .09, ior: 1.38,
     transparent: !premium, opacity: premium ? 1 : .27, depthWrite: false,
-    side: THREE.FrontSide, envMapIntensity: 1.75
+    side: THREE.FrontSide, envMapIntensity: 1.12
   });
 }
 
@@ -47,6 +47,11 @@ float fbm(vec3 p){return .55*noise3(p)+.28*noise3(p*2.03+7.0)+.12*noise3(p*4.17-
         vec3 c=vec3(.004,.006,.018)+tint*(.016+veil*.35);
         c+=mix(tint,vec3(.72,.29,.10),warp)*filament*.23+vec3(.68,.83,1.0)*speck*.8;
         ${signatures[name]}
+        // Reconstruct the visible hemisphere on the inner back shell.
+        vec3 surface=vec3(n.xy,abs(n.z));
+        float light=smoothstep(-.42,.82,dot(surface,normalize(vec3(-.68,.72,.28))));
+        c*=.44+.73*light;
+        c+=tint*.09*light*light;
         gl_FragColor = vec4(c,1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -83,7 +88,7 @@ export function rimMaterial(color) {
         float crescent=pow(max(dot(nn,normalize(vec3(.78,-.48,.32))),0.0),16.0)*edge;
         float pulse=.85+.15*sin(time*.35);
         vec3 c=mix(tint,vec3(1.0,.55,.25),wave*.18);
-        gl_FragColor=vec4(c+vec3(.8,.9,1.0)*(gleam+arc)+vec3(1.0,.52,.17)*(warm+crescent),clamp(edge*(.52+.35*wave)+gleam*.72+warm*.52+arc*.76*pulse+crescent*.42,0.0,1.0));
+        gl_FragColor=vec4(c+vec3(.8,.9,1.0)*(gleam+arc)+vec3(1.0,.52,.17)*(warm+crescent),clamp(edge*(.52+.35*wave)+gleam*.48+warm*.52+arc*.76*pulse+crescent*.42,0.0,1.0));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }

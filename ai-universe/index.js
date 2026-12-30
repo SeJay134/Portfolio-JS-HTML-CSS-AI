@@ -23,13 +23,14 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&selected)close();})
 try{
   const {mountUniverse}=await import('./core/mount.js');
   universe=await mountUniverse(host,{onMotionChange(paused){
-    button.textContent=paused?'Resume motion':'Pause motion';
+    button.setAttribute('aria-label',paused?'Resume motion':'Pause motion');
+    button.textContent=paused?'Resume':'Pause';
     button.setAttribute('aria-pressed',String(paused));
   },onSelectionChange:showSelection});
   if(selected)universe.select(selected);
   button.hidden=false;
   button.addEventListener('click',()=>universe.toggleMotion());
-  status.textContent='Live 3D prototype · Cinematic universe · Select a planet.';
+  status.hidden=true;
   window.addEventListener('pagehide',event=>{if(!event.persisted)universe.dispose();});
 }catch(error){
   console.warn('AI Universe fallback:',error);

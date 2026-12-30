@@ -32,8 +32,11 @@ export function createOrbit(spec) {
     const p = orbitPosition({...spec, phase:0, speed:1}, i*Math.PI*2/160);
     return new THREE.Vector3(p.x,p.y,p.z);
   });
-  return new THREE.Line(new THREE.BufferGeometry().setFromPoints(points),
-    new THREE.LineBasicMaterial({color:spec.color, transparent:true, opacity:.075, depthWrite:false}));
+  const path=new THREE.BufferGeometry().setFromPoints(points);
+  const colors=points.flatMap(p=>Array(3).fill(.53+.47*p.z/spec.orbit));
+  path.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  return new THREE.Line(path,
+    new THREE.LineBasicMaterial({color:spec.color, vertexColors:true, transparent:true, opacity:.075, depthWrite:false}));
 }
 export function updatePlanet(obj, time, camera) {
   obj.group.quaternion.copy(camera.quaternion);
@@ -42,7 +45,7 @@ export function updatePlanet(obj, time, camera) {
   obj.energy.material.uniforms.time.value = time;
   obj.rim.material.uniforms.time.value = time;
   obj.mesh.rotation.y = time*.11;
-  obj.halo.material.uniforms.strength.value=(obj.spec.name==='AI' ? .62 : .10)+.055*Math.sin(time*.7)+.24*(obj.focus||0);
+  obj.halo.material.uniforms.strength.value=(obj.spec.name==='AI' ? .34 : .10)+.055*Math.sin(time*.7)+.24*(obj.focus||0);
   obj.label.rotation.y=.085*Math.sin(time*.27);
 }
 

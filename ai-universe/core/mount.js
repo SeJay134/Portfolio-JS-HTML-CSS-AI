@@ -25,8 +25,8 @@ export async function mountUniverse(host, {onMotionChange = () => {}, onSelectio
   const fracture = createFracture(camera);
   const target = illuminate(scene, renderer);
   const system = new THREE.Group();
-  const farStars=createStars(1150,22,48,12345,.065);
-  const nearStars=createStars(260,13,21,7841,.055);
+  const farStars=createStars(820,22,48,12345,.065);
+  const nearStars=createStars(145,13,21,7841,.055);
   scene.add(system,farStars,nearStars);
   const central = createPlanet(core, font, premiumGlass);
   system.add(central.group);
@@ -81,7 +81,7 @@ export async function mountUniverse(host, {onMotionChange = () => {}, onSelectio
     sky.update(px,py,time);
     fracture.update(time,px,py);
     farStars.rotation.y=time*.0015;
-    nearStars.rotation.y=time*.008+px*.016;nearStars.rotation.x=py*.012;
+    nearStars.rotation.y=time*.011+px*.026;nearStars.rotation.x=py*.022;
     camera.updateMatrixWorld();
     for(const obj of all){
       const p=obj===central?{x:0,y:0,z:0}:orbitPosition(obj.spec,orbitTime);
@@ -94,7 +94,7 @@ export async function mountUniverse(host, {onMotionChange = () => {}, onSelectio
       const quiet=selected && selected!==obj.spec.name ? .90 : 1;
       obj.group.scale.setScalar(quiet+(focusScale-quiet)*obj.focus);
       updatePlanet(obj,obj===central?time*.7:time,camera);
-      if(obj.trail){updateTrail(obj.trail,obj.spec,orbitTime);obj.trail.material.opacity=selected ? .35+.4*obj.focus : .62;obj.orbitLine.material.opacity=selected ? .035+.18*obj.focus : .075;}
+      if(obj.trail){updateTrail(obj.trail,obj.spec,orbitTime);obj.trail.material.opacity=selected ? .35+.4*obj.focus : .62;obj.orbitLine.material.opacity=selected ? .035+.22*obj.focus : .17;}
     }
     renderer.render(scene,camera);
   };

@@ -16,7 +16,7 @@ export function createCore(radius) {
     const v=new THREE.Vector3().fromBufferAttribute(pos,i);
     vertices.set(v.toArray().map(n=>n.toFixed(4)).join(','),v);
   }
-  const nodes = new THREE.InstancedMesh(new THREE.SphereGeometry(radius*.019,8,6),
+  const nodes = new THREE.InstancedMesh(new THREE.SphereGeometry(radius*.013,8,6),
     new THREE.MeshBasicMaterial({color:0xa6f4ff}),vertices.size);
   let index=0;
   for(const v of vertices.values()) nodes.setMatrixAt(index++,new THREE.Matrix4().setPosition(v));
@@ -24,7 +24,7 @@ export function createCore(radius) {
   root.add(lattice);
   const rings = [0x80eaff,0xc6a0ff].map((color,i)=>{
     const ring=new THREE.Mesh(new THREE.TorusGeometry(radius*(1.13+i*.075),radius*.005,6,128),
-      new THREE.MeshBasicMaterial({color,transparent:true,opacity:.66,depthWrite:false,
+      new THREE.MeshBasicMaterial({color,transparent:true,opacity:.46,depthWrite:false,
         blending:THREE.AdditiveBlending}));
     ring.rotation.order='ZXY';
     ring.rotation.x=1.03;
@@ -33,7 +33,7 @@ export function createCore(radius) {
   });
   return {root,update(t){
     lattice.rotation.set(.35*Math.sin(t*.27),t*.19,t*.07);
-    lines.material.opacity=.22+.07*Math.sin(t*1.7);
+    lines.material.opacity=.10+.035*Math.sin(t*1.7);
     rings[0].rotation.z=.38+.13*Math.sin(t*.28);
     rings[1].rotation.z=-.55+.11*Math.cos(t*.31);
   }};

@@ -36,3 +36,15 @@ button:focus-visible{outline:3px solid #f8d2a7;outline-offset:4px}
  .fallback-core{left:71%}
 }
 @media(prefers-reduced-motion:reduce){.expertise button{transition:none}}
+
+#motion {border-radius:2rem;padding:.4rem 1rem;background:#121936cc}
+#motion::before {content:'Ⅱ';margin-right:.55rem;color:#a6cbff}
+#motion[aria-pressed=true]::before {content:'▶'}
+@media(max-width:899px),(max-aspect-ratio:6/5){
+  #scene {mask-image:linear-gradient(transparent,#000 13%,#000 87%,transparent)}
+  .demo-controls {position:relative;padding-top:.6rem}
+  #motion {position:absolute;right:1rem;top:.35rem;font-size:.84rem}
+  .demo-controls h2 {margin:0;line-height:44px}
+  .selection-hint {margin:.25rem 0 .65rem}
+  .expertise button {font-size:.85rem;padding:.4rem .72rem}
+}

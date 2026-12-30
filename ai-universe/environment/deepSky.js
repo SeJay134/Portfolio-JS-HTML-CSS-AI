@@ -43,7 +43,7 @@ export function createSkyTexture() {
   ctx.putImageData(img,0,0);
   let seed=7221;
   const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
-  for(let i=0;i<2700;i++){
+  for(let i=0;i<1950;i++){
     const x=rand()*w,y=rand()*h;
     const ridge=y/h-(.77-.62*x/w+.08*Math.sin(x/w*8));
     if(rand()>.38+.60*Math.exp(-ridge*ridge/.025))continue;
@@ -73,8 +73,8 @@ export function createDeepSky(camera){
   const pts=pattern.map(([x,y])=>new THREE.Vector3(x,y,0));
   const pairs=[0,1,1,2,2,3,3,4,5,6,6,7,7,8];
   const geometry=new THREE.BufferGeometry().setFromPoints(pairs.map(i=>pts[i]));
-  group.add(new THREE.LineSegments(geometry,new THREE.LineBasicMaterial({color:0x8ba6e4,transparent:true,opacity:.13,depthWrite:false})));
-  group.add(new THREE.Points(new THREE.BufferGeometry().setFromPoints(pts),new THREE.PointsMaterial({color:0xf2eaff,size:2.4,sizeAttenuation:false,transparent:true,opacity:.7,depthWrite:false})));
+  group.add(new THREE.LineSegments(geometry,new THREE.LineBasicMaterial({color:0x8ba6e4,transparent:true,opacity:.075,depthWrite:false})));
+  group.add(new THREE.Points(new THREE.BufferGeometry().setFromPoints(pts),new THREE.PointsMaterial({color:0xf2eaff,size:1.7,sizeAttenuation:false,transparent:true,opacity:.7,depthWrite:false})));
   let skyX=0, groupX=0;
   return {
     resize(center=.5){
@@ -86,6 +86,6 @@ export function createDeepSky(camera){
       groupX=(.5-center)*ch*camera.aspect;
       group.scale.set(ch*camera.aspect*.5,ch*.5,1);
     },
-    update(x,y,t){sky.position.x=skyX+x*.8+Math.sin(t*.023)*.22;sky.position.y=y*.6;group.position.x=groupX+x*.4;group.position.y=y*.3;}
+    update(x,y,t){sky.position.x=skyX+x*.8+Math.sin(t*.023)*.22;sky.position.y=y*.6;group.position.x=groupX-x*.65+Math.sin(t*.04)*.26;group.position.y=-y*.42;}
   };
 }

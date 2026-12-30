@@ -6,7 +6,7 @@ export const signatures = {
     float corona=exp(-abs(r-.62-.10*(warp-.5)-.045*beat)*14.0);
     float flare=pow(max(0.0,1.0-abs(f-.51)*6.0),3.0);
     c+=mix(vec3(.24,.045,1.),vec3(.08,.72,1.),smoothstep(.3,.7,warp))
-       *(.16+.85*corona+flare*.55)*(.72+.28*beat)*smoothstep(.25,.57,r);
+       *(.16+.60*corona+flare*.32)*(.72+.28*beat)*smoothstep(.25,.57,r);
   `,
   WEB: `
     vec2 grid=vec2(n.x+n.y*.4,n.y-n.x*.4)*5.;

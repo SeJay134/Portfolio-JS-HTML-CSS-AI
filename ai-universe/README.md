@@ -2,7 +2,16 @@
 
 An autonomous, client-side 3D expertise visualization for Sergei's portfolio. The approved visual direction is a cosmic system behind a fractured website surface, with iridescent planets, volumetric lettering, stars and a central AI sphere. It must feel integrated into the page, not like an embedded rectangular image or iframe.
 
-## Current status — v0.8.0 (2026-12-30)
+## Current status — v0.9.0 Cinematic Space
+
+Steeper orbits have depth-weighted lines. The sky has slower distant stars
+and a drifting constellation layer. A violet point light illuminates shells,
+with directional shading inside. The nucleus has softer rings and filaments.
+The fractured violet surround and fewer shards sit behind the orbital envelope.
+Compact layouts pair Pause with Expertise and use taller long labels.
+Preview only. Check mobile readability, depth and frame rate on hardware.
+
+## Previous status — v0.8.0 (2026-12-30)
 
 AI now has a pulsing corona, an instanced neural lattice, two tilted rings
 and smaller cool-white lettering. Six local GLSL motifs distinguish the

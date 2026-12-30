@@ -15,5 +15,7 @@ export function illuminate(scene, renderer) {
   rim.position.set(4, 1, -4); scene.add(rim);
   const fill = new THREE.DirectionalLight(0x6a8cff, 1.2);
   fill.position.set(1,-4,3); scene.add(fill);
+  // Light from the nucleus falls off with orbital distance.
+  scene.add(new THREE.PointLight(0x988cff, 12, 10, 2));
   return target;
 }

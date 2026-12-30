@@ -8,7 +8,7 @@ export function fractureOutline(count=80) {
     const jag=1+.072*Math.sin(i*2.71)+.042*Math.sin(i*5.13)+.035*Math.cos(i*.93);
     const x=Math.cos(a),y=Math.sin(a);
     const bias=1+.14*Math.sin(a*3+.7)+.09*Math.cos(a*2-1.1)+.075*Math.sin(a*5+.4);
-    const inner=[x*.92*jag*bias+.045,y*.80*jag*bias-.025];
+    const inner=[x*.92*jag*bias+.045,y*.87*jag*bias-.025];
     const k=1.35/Math.max(Math.abs(x),Math.abs(y));
     return {inner,outer:[x*k,y*k]};
   });
@@ -17,7 +17,7 @@ function ringGeometry(outline, wall=false, solid=false) {
   const pos=[],colors=[];
   const put=(p,z,c,alpha=1)=>{pos.push(p[0],p[1],z);colors.push(c.r,c.g,c.b,alpha);};
   const mix=(p,q,t)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t];
-  const outer=new THREE.Color(0x080b18), rim=new THREE.Color(0x243450), back=new THREE.Color(0x0d1630);
+  const outer=new THREE.Color(0x080b18), rim=new THREE.Color(0x554593), back=new THREE.Color(0x0d1630);
   for(let i=0;i<outline.length;i++){
     const a=outline[i],b=outline[(i+1)%outline.length];
     const tint=.5+.5*Math.sin(i*2.4);
@@ -64,7 +64,7 @@ export function createFracture(camera){
   const wall=new THREE.Mesh(ringGeometry(outline,true),new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,alphaHash:true}));
   const edgePoints=[];
   for(let i=0;i<outline.length;i++)if(Math.sin(i*1.73)>.15){edgePoints.push(new THREE.Vector3(...outline[i].inner,.015),new THREE.Vector3(...outline[(i+1)%outline.length].inner,.015));}
-  const edge=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(edgePoints),new THREE.LineBasicMaterial({color:0x7796e9,transparent:true,opacity:.32,depthWrite:false}));
+  const edge=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(edgePoints),new THREE.LineBasicMaterial({color:0x987aff,transparent:true,opacity:.48,depthWrite:false}));
   const slabs=new THREE.Mesh(ringGeometry(outline,false,true),new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}));
   layer.add(slabs,face,wall,edge);
   // Angular hairline cracks extend away from the aperture into the page.
@@ -83,21 +83,21 @@ export function createFracture(camera){
     new THREE.MeshStandardMaterial({color:0x546a94,metalness:.72,roughness:.15,emissive:0x26345e,emissiveIntensity:.16}),
     new THREE.MeshStandardMaterial({color:0x453e55,metalness:.82,roughness:.21,emissive:0x653b26,emissiveIntensity:.15})
   ];
-  const debris=Array.from({length:34},(_,i)=>{
+  const debris=Array.from({length:15},(_,i)=>{
     const a=i*2.399963;
     const mesh=new THREE.Mesh(geometries[i%3],materials[i%3]);
     shards.add(mesh);
     const s=i%4===0?.48+.16*Math.sin(i):.14+.17*(.5+.5*Math.cos(i*3.7));
     mesh.scale.setScalar(s);
-    return {mesh,a,i,s,rad:.90+.11*Math.sin(i*4.2),depth:2.8*Math.sin(i*2.8)+.35};
+    return {mesh,a,i,s,rad:1.04+.11*Math.sin(i*4.2),depth:2.8*Math.sin(i*2.8)+.35};
   });
   // Point particles follow the fracture edge rather than filling the text area.
-  const dustCount=240,positions=new Float32Array(dustCount*3);
+  const dustCount=125,positions=new Float32Array(dustCount*3);
   const dustGeo=new THREE.BufferGeometry();
   dustGeo.setAttribute('position',new THREE.BufferAttribute(positions,3).setUsage(THREE.DynamicDrawUsage));
   const dust=new THREE.Points(dustGeo,new THREE.PointsMaterial({color:0x9fbaff,size:.024,transparent:true,opacity:.62,depthWrite:false,blending:THREE.AdditiveBlending}));
   dust.frustumCulled=false;shards.add(dust);
-  const microCount=180;
+  const microCount=68;
   const micro=new THREE.InstancedMesh(geometries[0],materials[1],microCount);
   micro.instanceMatrix.setUsage(THREE.DynamicDrawUsage);micro.frustumCulled=false;shards.add(micro);
   const dummy=new THREE.Object3D();
@@ -105,7 +105,8 @@ export function createFracture(camera){
   let w=1,h=1,depth=12,centerX=0;
   return {
     resize(distance,offset=0,wide=false){
-      depth=distance*.90;
+      // Keep even the nearest debris behind the full orbital envelope.
+      depth=distance+11;
       h=depth*Math.tan(THREE.MathUtils.degToRad(camera.fov/2));w=h*camera.aspect*(wide ? .72 : 1);
       centerX=offset*.90;layer.position.set(centerX,0,-depth);layer.scale.set(w,h,1);
       layer.updateMatrix();
@@ -120,7 +121,7 @@ export function createFracture(camera){
       }
       for(let i=0;i<microCount;i++){
         const a=i*2.399963,[ex,ey]=edgeAt(a);
-        const r=.70+.48*(.5+.5*Math.sin(i*3.73))+.025*Math.sin(t*.35+i);
+        const r=.94+.23*(.5+.5*Math.sin(i*3.73))+.025*Math.sin(t*.35+i);
         const z=-depth+3.5*Math.sin(i*2.31)+.20*Math.cos(t*.3+i);
         const size=.027+.105*Math.pow(.5+.5*Math.cos(i*5.31),2);
         dummy.position.set(centerX+ex*w*r+px*.10,ey*h*r+py*.08,z);
