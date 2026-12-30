@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { orbitPosition, framing } from '../animations/orbit.js';
+import { orbitPosition, framing, fitScale } from '../animations/orbit.js';
 import { core, planets } from '../config/universe.js';
 
 test('orbits preserve distance from the AI core', () => {
@@ -40,7 +40,7 @@ test('the full orbit envelope fits the scene, including narrow phones', () => {
 });
 
 test('projected spheres stay separated through a full cycle at parallax extremes', () => {
-  const d = framing(planets,2,true,45).distance;
+  const d = framing(planets,2,true,45).distance/1.18;
   for (const dx of [-.55,0,.55]) for(const dy of [-.33,0,.33]) {
     for(let step=0;step<720;step++) {
       const disks = [];
@@ -54,6 +54,20 @@ test('projected spheres stay separated through a full cycle at parallax extremes
           assert.ok(dot < Math.cos(angle+other.angle+.01), p.name+' at step '+step);
         }
         disks.push({dir,angle});
+      }
+    }
+  }
+});
+
+test('adaptive zoom keeps moving shells within the viewport',()=>{
+  for(const [aspect,wide] of [[.8,false],[1.3,true],[2,true]]){
+    const d=framing(planets,aspect,wide,45).distance;
+    for(let i=0;i<720;i++) for(const p of planets){
+      const {x,y,z}=orbitPosition(p,i/10);
+      const k=Math.min(1.18,fitScale(x,y,z,p.radius,d,aspect,wide));
+      for(const [v,s] of [[x,aspect*(wide?.54:.94)],[y,.92]]){
+        const m=s*Math.tan(Math.PI/8);
+        assert.ok((d-k*z)*m-k*Math.abs(v)>=k*p.radius*Math.hypot(1,m)-1e-8);
       }
     }
   }

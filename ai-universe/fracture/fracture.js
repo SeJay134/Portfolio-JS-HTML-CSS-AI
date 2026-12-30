@@ -17,11 +17,11 @@ function ringGeometry(outline, wall=false, solid=false) {
   const pos=[],colors=[];
   const put=(p,z,c,alpha=1)=>{pos.push(p[0],p[1],z);colors.push(c.r,c.g,c.b,alpha);};
   const mix=(p,q,t)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t];
-  const outer=new THREE.Color(0x080b18), rim=new THREE.Color(0x554593), back=new THREE.Color(0x0d1630);
+  const outer=new THREE.Color(0x080b18), rim=new THREE.Color(0x947aff), back=new THREE.Color(0x0d1630);
   for(let i=0;i<outline.length;i++){
     const a=outline[i],b=outline[(i+1)%outline.length];
     const tint=.5+.5*Math.sin(i*2.4);
-    const edge=outer.clone().lerp(rim,.14+.22*tint);
+    const edge=outer.clone().lerp(rim,.32+.40*tint);
     if(solid){
       // A few disconnected, fully opaque slabs provide true depth occlusion.
       if(Math.sin(i*.31+1.4)+.4*Math.sin(i*.91)<.12)continue;
@@ -30,10 +30,10 @@ function ringGeometry(outline, wall=false, solid=false) {
       put(a0,-.025,outer);put(b.outer,-.025,outer);put(b0,-.025,outer);
     }else if(wall){
       if(Math.sin(i*.43)<-.25)continue;
-      put(a.inner,0,edge,.64);put(b.inner,0,edge,.64);put(b.inner,-.28,back,.35);
-      put(a.inner,0,edge,.64);put(b.inner,-.28,back,.35);put(a.inner,-.28,back,.35);
+      put(a.inner,0,edge,.64);put(b.inner,0,edge,.64);put(b.inner,-.56,back,.35);
+      put(a.inner,0,edge,.64);put(b.inner,-.56,back,.35);put(a.inner,-.56,back,.35);
     }else{
-      const steps=[0,.12,.31,.59,1],alpha=[.05,.20,.39,.59,.80];
+      const steps=[0,.12,.31,.59,1],alpha=[.44,.25,.39,.59,.80];
       for(let j=0;j<steps.length-1;j++){
         const r=steps[j],s=steps[j+1],c=edge.clone().lerp(outer,r),d=edge.clone().lerp(outer,s);
         const a0=mix(a.inner,a.outer,r),a1=mix(a.inner,a.outer,s);
@@ -61,10 +61,10 @@ export function createFracture(camera){
   const layer=new THREE.Group();
   camera.add(layer);
   const face=new THREE.Mesh(ringGeometry(outline),new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,transparent:true,depthWrite:false}));
-  const wall=new THREE.Mesh(ringGeometry(outline,true),new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,alphaHash:true}));
+  const wall=new THREE.Mesh(ringGeometry(outline,true),new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,transparent:true,depthWrite:false}));
   const edgePoints=[];
   for(let i=0;i<outline.length;i++)if(Math.sin(i*1.73)>.15){edgePoints.push(new THREE.Vector3(...outline[i].inner,.015),new THREE.Vector3(...outline[(i+1)%outline.length].inner,.015));}
-  const edge=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(edgePoints),new THREE.LineBasicMaterial({color:0x987aff,transparent:true,opacity:.48,depthWrite:false}));
+  const edge=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(edgePoints),new THREE.LineBasicMaterial({color:0xbba6ff,transparent:true,opacity:.76,depthWrite:false}));
   const slabs=new THREE.Mesh(ringGeometry(outline,false,true),new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}));
   layer.add(slabs,face,wall,edge);
   // Angular hairline cracks extend away from the aperture into the page.
@@ -75,7 +75,7 @@ export function createFracture(camera){
     const end=[p[0]+(q[0]-p[0])*.83,p[1]+(q[1]-p[1])*.83];
     cracks.push(new THREE.Vector3(...p,.025),new THREE.Vector3(...mid,.025),new THREE.Vector3(...mid,.025),new THREE.Vector3(...end,.025));
   }
-  layer.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(cracks),new THREE.LineBasicMaterial({color:0x526995,transparent:true,opacity:.16,depthWrite:false})));
+  layer.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(cracks),new THREE.LineBasicMaterial({color:0x526995,transparent:true,opacity:.36,depthWrite:false})));
   const shards=new THREE.Group();camera.add(shards);
   const geometries=[0,1,2].map(makeShardGeometry);
   const materials=[

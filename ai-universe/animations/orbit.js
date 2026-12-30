@@ -16,3 +16,12 @@ export function framing(planets, aspect, wide, fov) {
     Math.min(.91, aspect * (wide ? .54 : .92));
   return { distance: radius * Math.hypot(1, 1/slope), center: wide ? .71 : .5 };
 }
+
+// Maximum safe uniform scale for a sphere against four perspective side planes.
+export function fitScale(x,y,z,r,d,aspect,wide){
+  const sx=Math.tan(Math.PI/8)*aspect*(wide?.54:.94);
+  const sy=Math.tan(Math.PI/8)*.92;
+  return d/Math.max(.001,
+    z+(Math.abs(x)+r*Math.hypot(1,sx))/sx,
+    z+(Math.abs(y)+r*Math.hypot(1,sy))/sy);
+}

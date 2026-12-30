@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { core, planets } from '../config/universe.js';
 import { createPlanet, createOrbit, updatePlanet, createTrail, updateTrail } from '../planets/createPlanet.js';
 import { nextSelection, focusStep } from '../interactions/expertise.js';
-import { orbitPosition, framing } from '../animations/orbit.js';
+import { orbitPosition, framing, fitScale } from '../animations/orbit.js';
 import { createFracture } from '../fracture/fracture.js';
 import { createDeepSky } from '../environment/deepSky.js';
 import { createStars } from '../environment/stars.js';
@@ -34,7 +34,18 @@ export async function mountUniverse(host, {onMotionChange = () => {}, onSelectio
     const obj = createPlanet(spec, font, premiumGlass);
     obj.trail=createTrail(spec);
     obj.orbitLine=createOrbit(spec);
-    system.add(obj.group,obj.orbitLine,obj.trail);
+    obj.packet=new THREE.Line(new THREE.BufferGeometry().setFromPoints(
+      Array.from({length:16},()=>new THREE.Vector3())),
+      new THREE.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.95,
+        blending:THREE.AdditiveBlending,depthWrite:false}));
+    const colors=[];
+    for(let i=0;i<16;i++){
+      const tint=new THREE.Color(spec.color).lerp(new THREE.Color(0xffffff),.52);
+      colors.push(...tint.multiplyScalar((i/15)**3).toArray());
+    }
+    obj.packet.geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+    obj.packet.frustumCulled=false;
+    system.add(obj.packet,obj.group,obj.orbitLine,obj.trail);
     return obj;
   });
   const all=[central,...orbiters];
@@ -47,7 +58,9 @@ export async function mountUniverse(host, {onMotionChange = () => {}, onSelectio
   let distance=17, px=0,py=0,tx=0,ty=0,wide=false;
   const layout=window.matchMedia('(min-width: 900px) and (min-aspect-ratio: 6/5)');
   function aim(){
-    camera.position.set(px*.55,-py*.33,distance);
+    const x=.18*px+.37*Math.sin(time*.24);
+    const y=-.10*py+.23*Math.sin(time*.34);
+    camera.position.set(x,y,distance);
     camera.lookAt(0,0,0);
   }
   function pointer(event){if(event.pointerType==='touch')return;const rect=host.getBoundingClientRect();tx=(event.clientX-rect.left)/rect.width*2-1;ty=(event.clientY-rect.top)/rect.height*2-1;}
@@ -83,12 +96,33 @@ export async function mountUniverse(host, {onMotionChange = () => {}, onSelectio
     farStars.rotation.y=time*.0015;
     nearStars.rotation.y=time*.011+px*.026;nearStars.rotation.x=py*.022;
     camera.updateMatrixWorld();
+    const d=camera.position.length();
+    let zoom=1.18;
+    for(const obj of orbiters){
+      const p=orbitPosition(obj.spec,orbitTime);
+      origin.set(p.x,p.y,p.z).applyMatrix4(camera.matrixWorldInverse);
+      zoom=Math.min(zoom,fitScale(origin.x,origin.y,origin.z+d,obj.spec.radius*1.01,d,camera.aspect,wide));
+    }
+    system.scale.setScalar(zoom);
     for(const obj of all){
       const p=obj===central?{x:0,y:0,z:0}:orbitPosition(obj.spec,orbitTime);
       obj.focus=focusStep(obj.focus,selected===obj.spec.name?1:0,immediate||media.matches);
       origin.set(p.x,p.y,p.z);
+      if(obj.packet){
+        const u=(time*.34+obj.spec.phase/6.283)%1;
+        obj.packet.visible=!selected && obj.focus<.01 && u<.54;
+        if(obj.packet.visible){
+          const pos=obj.packet.geometry.attributes.position;
+          for(let i=0;i<16;i++){
+            const f=THREE.MathUtils.clamp(u/.4-(15-i)*.022,0,1);
+            const k=(core.radius+f*(obj.spec.orbit-core.radius-obj.spec.radius))/obj.spec.orbit;
+            pos.setXYZ(i,p.x*k,p.y*k,p.z*k);
+          }
+          pos.needsUpdate=true;
+        }
+      }
       // Focus position in camera space, in front of the fracture and other planets.
-      focusTarget.set(0,0,-distance*.63).applyMatrix4(camera.matrixWorld);
+      focusTarget.set(0,0,-distance*.63).applyMatrix4(camera.matrixWorld).divideScalar(zoom);
       obj.group.position.copy(origin).lerp(focusTarget,obj.focus);
       const focusScale= obj===central?1.06:Math.min(2.1,1.12/obj.spec.radius);
       const quiet=selected && selected!==obj.spec.name ? .90 : 1;

@@ -2,7 +2,15 @@
 
 An autonomous, client-side 3D expertise visualization for Sergei's portfolio. The approved visual direction is a cosmic system behind a fractured website surface, with iridescent planets, volumetric lettering, stars and a central AI sphere. It must feel integrated into the page, not like an embedded rectangular image or iframe.
 
-## Current status — v0.9.0 Cinematic Space
+## Current status — v0.9.1 Immersive Universe
+
+The camera drifts with the scene clock. Perspective plane checks cap enlargement
+at 18% and reduce it near the frame edges. The nucleus lights the surrounding
+glass and sends staggered pulses to satellites. Focus hides pulses. The violet
+fracture has brighter facets and deeper walls. Long labels use taller glyphs.
+Tests cover the maximum zoom and adaptive fitting. Mobile visual review pending.
+
+## Previous status — v0.9.0 Cinematic Space
 
 Steeper orbits have depth-weighted lines. The sky has slower distant stars
 and a drifting constellation layer. A violet point light illuminates shells,

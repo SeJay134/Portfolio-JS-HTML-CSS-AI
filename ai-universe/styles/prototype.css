@@ -9,7 +9,7 @@ h1{font-size:clamp(1.9rem,8vw,2.8rem);line-height:1.03;margin:.25em 0;letter-spa
 .demo-copy>p:last-child{color:#c0c7e5;font-size:.97rem;margin:.55em 0}
 .desktop-break{display:none}
 h2{font-size:1rem}
-#scene{grid-area:scene;position:relative;width:100%;height:clamp(310px,51svh,470px);z-index:0;mask-image:linear-gradient(to bottom,transparent,#000 7%,#000 93%,transparent)}
+#scene{grid-area:scene;position:relative;width:100%;height:clamp(310px,55svh,510px);z-index:0;mask-image:linear-gradient(to bottom,transparent,#000 7%,#000 93%,transparent)}
 #scene canvas{position:absolute;inset:0;display:block;touch-action:pan-y}
 .fallback-core{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:clamp(110px,25vw,230px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font-size:4rem;background:radial-gradient(circle at 28% 20%,#c3b9ff,#5a48a1 32%,#161934 70%,#9c76c7);box-shadow:0 0 45px #8574ea66}
 .is-live .fallback-core{display:none}
