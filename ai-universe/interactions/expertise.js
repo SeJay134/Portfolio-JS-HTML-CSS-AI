@@ -1,8 +1,8 @@
 // Provisional capability descriptions, not claims about completed projects.
 export const expertise = {
-  AI: {title:'Artificial intelligence',description:'Explore how AI, software and automation can work together in a single digital experience.'},
+  AI: {title:'Portfolio assistant',description:''},
   WEB: {title:'Web development',description:'Responsive websites, interactive interfaces and modern front-end architecture.'},
-  AGENTS: {title:'AI agents',description:'Tool-enabled assistants, task orchestration and intelligent workflows.'},
+  AGENTS: {title:'AI agents',description:'Explore the portfolio chatbot, a conversational assistant built around retrieval and a local language model.'},
   APPS: {title:'Applications',description:'Practical software experiences, application interfaces and integrations.'},
   PYTHON: {title:'Python',description:'Data processing, scripting, backend services and AI experimentation.'},
   RAG: {title:'Retrieval-augmented generation',description:'Search, knowledge retrieval and grounded AI responses.'},

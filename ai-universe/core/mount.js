@@ -65,7 +65,11 @@ export async function mountUniverse(host, {onMotionChange = () => {}, onSelectio
     return obj;
   });
   const all=[central,...orbiters];
-  for(const obj of all)obj.focus=0;
+  let approach=0;
+  for(const obj of all){
+    obj.focus=0;
+    obj.labelColors=obj.label.material.map(m=>[m.color.clone(),m.emissive.clone()]);
+  }
   let selected=null, down=null;
   const raycaster=new THREE.Raycaster(), pointerNDC=new THREE.Vector2(), focusTarget=new THREE.Vector3(), origin=new THREE.Vector3();
   const media = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -76,7 +80,7 @@ export async function mountUniverse(host, {onMotionChange = () => {}, onSelectio
   function aim(){
     const x=.18*px+.37*Math.sin(time*.24);
     const y=-.10*py+.23*Math.sin(time*.34);
-    camera.position.set(x,y,distance);
+    camera.position.set(x,y,distance*(1-.16*approach));
     camera.lookAt(0,0,0);
   }
   function pointer(event){if(event.pointerType==='touch')return;const rect=host.getBoundingClientRect();tx=(event.clientX-rect.left)/rect.width*2-1;ty=(event.clientY-rect.top)/rect.height*2-1;}
@@ -105,6 +109,7 @@ export async function mountUniverse(host, {onMotionChange = () => {}, onSelectio
   renderer.domElement.addEventListener('pointercancel',cancel);
   renderer.domElement.addEventListener('pointermove',hover);
   const render = (immediate=false) => {
+    approach=focusStep(approach,selected?1:0,immediate||media.matches||paused);
     if(!paused){px+=(tx-px)*.055;py+=(ty-py)*.055;}
     aim();
     sky.update(px,py,time);
@@ -122,7 +127,7 @@ export async function mountUniverse(host, {onMotionChange = () => {}, onSelectio
     system.scale.setScalar(zoom);
     for(const obj of all){
       const p=obj===central?{x:0,y:0,z:0}:orbitPosition(obj.spec,orbitTime);
-      obj.focus=focusStep(obj.focus,selected===obj.spec.name?1:0,immediate||media.matches);
+      obj.focus=focusStep(obj.focus,selected===obj.spec.name?1:0,immediate||media.matches||paused);
       origin.set(p.x,p.y,p.z);
       if(obj.packet){
         const u=(time*.34+obj.spec.phase/6.283)%1;
@@ -142,10 +147,12 @@ export async function mountUniverse(host, {onMotionChange = () => {}, onSelectio
         }
       }
       // Focus position in camera space, in front of the fracture and other planets.
-      focusTarget.set(0,0,-distance*.63).applyMatrix4(camera.matrixWorld).divideScalar(zoom);
+      const recess=Math.max(0,approach-obj.focus);
+      origin.z-=recess*3.2;
+      focusTarget.set(0,0,-d*.64).applyMatrix4(camera.matrixWorld).divideScalar(zoom);
       obj.group.position.copy(origin).lerp(focusTarget,obj.focus);
       const focusScale= obj===central?1.06:Math.min(2.1,1.12/obj.spec.radius);
-      const quiet=selected && selected!==obj.spec.name ? .90 : 1;
+      const quiet=1-.36*recess;
       obj.group.scale.setScalar(quiet+(focusScale-quiet)*obj.focus);
       updatePlanet(obj,obj===central?time*.7:time,camera);
       if(obj.packet){
@@ -154,6 +161,19 @@ export async function mountUniverse(host, {onMotionChange = () => {}, onSelectio
         obj.mesh.material.envMapIntensity=1.12+.5*depth;
         obj.halo.material.uniforms.strength.value*=1+.68*depth;
       }
+      const shade=1-.84*recess;
+      if(!obj.packet){
+        obj.energy.material.uniforms.exposure.value=1;
+        obj.mesh.material.envMapIntensity=1.12;
+      }
+      obj.energy.material.uniforms.exposure.value*=shade;
+      obj.mesh.material.envMapIntensity*=shade;
+      obj.halo.material.uniforms.strength.value*=shade;
+      obj.rim.material.uniforms.tint.value.setHex(obj.spec.color).multiplyScalar(shade);
+      obj.label.material.forEach((m,i)=>{
+        m.color.copy(obj.labelColors[i][0]).multiplyScalar(shade);
+        m.emissive.copy(obj.labelColors[i][1]).multiplyScalar(shade);
+      });
       if(obj.trail){updateTrail(obj.trail,obj.spec,orbitTime);obj.trail.material.opacity=selected ? .35+.4*obj.focus : .62;obj.orbitLine.material.opacity=selected ? .035+.22*obj.focus : .17;}
     }
     renderer.render(scene,camera);
@@ -191,7 +211,7 @@ export async function mountUniverse(host, {onMotionChange = () => {}, onSelectio
     if(!disposed && !paused && visible && !document.hidden) frame = requestAnimationFrame(tick);
     onMotionChange(paused);
   }
-  const onPreference = event => {paused = event.matches; sync();};
+  const onPreference = event => {paused = event.matches; if(paused)render(true); sync();};
   const resizeObserver = new ResizeObserver(resize);
   const intersection = new IntersectionObserver(entries => {visible = entries[0].isIntersecting; sync();});
   resize();
@@ -204,7 +224,7 @@ export async function mountUniverse(host, {onMotionChange = () => {}, onSelectio
   document.addEventListener('visibilitychange',sync);
   sync();
   return {
-    toggleMotion(){paused = !paused; sync();},
+    toggleMotion(){paused = !paused; if(paused)render(true); sync();},
     select,
     dispose(){
       if(disposed) return;

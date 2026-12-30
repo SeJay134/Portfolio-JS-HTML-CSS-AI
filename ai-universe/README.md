@@ -2,7 +2,17 @@
 
 An autonomous, client-side 3D expertise visualization for Sergei's portfolio. The approved visual direction is a cosmic system behind a fractured website surface, with iridescent planets, volumetric lettering, stars and a central AI sphere. It must feel integrated into the page, not like an embedded rectangular image or iframe.
 
-## Current status — v0.9.3 Shattered Reality
+## Current status — v0.10.0 Interactive AI Universe
+
+Selection moves the camera forward, brings the active sphere into focus and
+dims the other bodies. Repeat selection, Close or Escape restores the view.
+Six directions link to curated public SeJay134 repositories. The AI core
+opens a chat panel using an already available on-device LanguageModel.
+Otherwise it offers keyword-based project search and follow-up links.
+No private server, automatic model downloads or cloud inference are used.
+The separate local Qwen/RAG service is not connected to this preview.
+
+## Previous status — v0.9.3 Shattered Reality
 
 Thin broken edges, folded glass panes and branching highlights surround
 the aperture. Screen-space transmission and environment reflections are
