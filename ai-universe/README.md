@@ -2,7 +2,17 @@
 
 An autonomous, client-side 3D expertise visualization for Sergei's portfolio. The approved visual direction is a cosmic system behind a fractured website surface, with iridescent planets, volumetric lettering, stars and a central AI sphere. It must feel integrated into the page, not like an embedded rectangular image or iframe.
 
-## Current status — v0.7.0 (2026-12-30)
+## Current status — v0.8.0 (2026-12-30)
+
+AI now has a pulsing corona, an instanced neural lattice, two tilted rings
+and smaller cool-white lettering. Six local GLSL motifs distinguish the
+satellites: web grid, agent lights, nested app frames, Python streams,
+RAG nodes and automation pulses. All animation uses the existing scene clock.
+Camera, orbital timing and selection remain unchanged. No added dependency.
+Run npm test for shader assembly and core animation checks. Browser shader
+compilation and mobile performance require separate verification.
+
+## Previous status — v0.7.0 (2026-12-30)
 
 Standalone preview source only. The desktop camera uses an asymmetric frustum
 centered at 71% of the canvas width. Compact layouts stay centered. The fit

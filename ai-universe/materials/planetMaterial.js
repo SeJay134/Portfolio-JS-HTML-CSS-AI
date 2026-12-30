@@ -1,3 +1,4 @@
+import { signatures } from './signatures.js';
 import * as THREE from 'three';
 
 // A lightweight physical glass approximation; no expensive transmission pass on phones.
@@ -12,7 +13,7 @@ export function planetMaterial(color,premium=false) {
   });
 }
 
-export function energyMaterial(color) {
+export function energyMaterial(color,name) {
   return new THREE.ShaderMaterial({
     side: THREE.BackSide,
     uniforms: { tint: { value: new THREE.Color(color) }, time: { value: 0 } },
@@ -45,6 +46,7 @@ float fbm(vec3 p){return .55*noise3(p)+.28*noise3(p*2.03+7.0)+.12*noise3(p*4.17-
         float speck=pow(noise3(n*120.0),22.0);
         vec3 c=vec3(.004,.006,.018)+tint*(.016+veil*.35);
         c+=mix(tint,vec3(.72,.29,.10),warp)*filament*.23+vec3(.68,.83,1.0)*speck*.8;
+        ${signatures[name]}
         gl_FragColor = vec4(c,1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -77,10 +79,10 @@ export function rimMaterial(color) {
         float gleam=pow(max(dot(normalize(n),normalize(vec3(-.55,.72,.45))),0.0),65.0);
         float warm=pow(max(dot(normalize(n),normalize(vec3(.8,-.5,.25))),0.0),38.0);
         vec3 nn=normalize(n);
-        float arc=exp(-pow((nn.y-(.67+.14*nn.x))/.068,2.0))*(1.0-smoothstep(-.65,-.2,nn.x))*smoothstep(.10,.42,nn.z);
+        float arc=exp(-pow(abs(nn.y-(.67+.14*nn.x))/.068,2.0))*(1.0-smoothstep(-.65,-.2,nn.x))*smoothstep(.10,.42,nn.z);
         float crescent=pow(max(dot(nn,normalize(vec3(.78,-.48,.32))),0.0),16.0)*edge;
         float pulse=.85+.15*sin(time*.35);
-        vec3 c=mix(tint,vec3(1.0,.55,.25),wave*.62);
+        vec3 c=mix(tint,vec3(1.0,.55,.25),wave*.18);
         gl_FragColor=vec4(c+vec3(.8,.9,1.0)*(gleam+arc)+vec3(1.0,.52,.17)*(warm+crescent),clamp(edge*(.52+.35*wave)+gleam*.72+warm*.52+arc*.76*pulse+crescent*.42,0.0,1.0));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

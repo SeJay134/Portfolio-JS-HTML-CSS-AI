@@ -14,14 +14,14 @@ export function createLabel(name, radius, font) {
   });
   geometry.computeBoundingBox();
   const size = geometry.boundingBox.getSize(new THREE.Vector3());
-  const scale = Math.min(radius * 1.56 / size.x, radius * .76 / size.y);
+  const scale = (name === 'AI' ? .78 : 1) * Math.min(radius * 1.56 / size.x, radius * .76 / size.y);
   geometry.center();
   geometry.scale(scale, scale, scale);
   const front = new THREE.MeshStandardMaterial({
-    color: 0xf0ecff, metalness: .62, roughness: .19, emissive: 0xa2b6ff, emissiveIntensity: .27
+    color: 0xf3faff, metalness: .62, roughness: .19, emissive: 0xa2b6ff, emissiveIntensity: .27
   });
   const sides = new THREE.MeshStandardMaterial({
-    color: 0xd4a96e, metalness: .68, roughness: .22, emissive: 0x382055, emissiveIntensity: .25
+    color: name === 'AI' ? 0x779eff : 0xb5c3e8, metalness: .68, roughness: .22, emissive: 0x382055, emissiveIntensity: .25
   });
   const label = new THREE.Mesh(geometry, [front, sides]);
   label.position.z = radius * .48;

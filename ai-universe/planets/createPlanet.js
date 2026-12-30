@@ -1,3 +1,4 @@
+import { createCore } from './core.js';
 import * as THREE from 'three';
 import { planetMaterial, energyMaterial, rimMaterial } from '../materials/planetMaterial.js';
 import { createLabel } from '../typography/label.js';
@@ -6,7 +7,7 @@ import { orbitPosition } from '../animations/orbit.js';
 export function createPlanet(spec, font, premium=false) {
   const group = new THREE.Group();
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(spec.radius, 48, 32), planetMaterial(spec.color,premium));
-  const energy = new THREE.Mesh(new THREE.SphereGeometry(spec.radius*.96, 36, 24), energyMaterial(spec.color));
+  const energy = new THREE.Mesh(new THREE.SphereGeometry(spec.radius*.96, 36, 24), energyMaterial(spec.color,spec.name));
   const rim = new THREE.Mesh(new THREE.SphereGeometry(spec.radius*1.003, 40, 28), rimMaterial(spec.color));
   const label=createLabel(spec.name,spec.radius,font);
   group.add(energy,label,mesh,rim);
@@ -22,7 +23,9 @@ export function createPlanet(spec, font, premium=false) {
     }`
   }));
   halo.position.z=-spec.radius*1.06;group.add(halo);
-  return {group,mesh,energy,rim,halo,label,spec};
+  const nucleus=spec.name==='AI' ? createCore(spec.radius) : null;
+  if(nucleus)group.add(nucleus.root);
+  return {nucleus,group,mesh,energy,rim,halo,label,spec};
 }
 export function createOrbit(spec) {
   const points = Array.from({length:161}, (_,i) => {
@@ -34,11 +37,12 @@ export function createOrbit(spec) {
 }
 export function updatePlanet(obj, time, camera) {
   obj.group.quaternion.copy(camera.quaternion);
-  obj.energy.rotation.y = time*.13;
+  obj.nucleus?.update(time);
+  obj.energy.rotation.z = time*(obj.nucleus ? .09 : .035);
   obj.energy.material.uniforms.time.value = time;
   obj.rim.material.uniforms.time.value = time;
   obj.mesh.rotation.y = time*.11;
-  obj.halo.material.uniforms.strength.value=(obj.spec.name==='AI' ? .42 : .10)+.055*Math.sin(time*.7)+.24*(obj.focus||0);
+  obj.halo.material.uniforms.strength.value=(obj.spec.name==='AI' ? .62 : .10)+.055*Math.sin(time*.7)+.24*(obj.focus||0);
   obj.label.rotation.y=.085*Math.sin(time*.27);
 }
 
