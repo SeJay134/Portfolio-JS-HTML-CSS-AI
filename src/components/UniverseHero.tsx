@@ -81,8 +81,21 @@ export function UniverseHero({ covered, chatOpen, onChat }: { covered: boolean; 
         if (alive) setState("fallback");
       }
     }
-    void start(node);
+    // Deep links may land several sections below the map. Wait for visibility
+    // before fetching Three.js or allocating a WebGL context.
+    let observer: IntersectionObserver | undefined;
+    if ("IntersectionObserver" in window && !optIn) {
+      observer = new IntersectionObserver(([entry]) => {
+        if (!entry.isIntersecting || !alive) return;
+        observer?.disconnect();
+        void start(entry.target as HTMLDivElement);
+      });
+      observer.observe(node);
+    } else {
+      void start(node);
+    }
     return () => {
+      observer?.disconnect();
       alive = false;
       scene.current?.dispose();
       scene.current = null;
