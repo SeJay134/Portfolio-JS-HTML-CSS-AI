@@ -88,7 +88,7 @@ export async function mountUniverse(host, {embedded=false, onMotionChange = () =
   const raycaster=new THREE.Raycaster(), pointerNDC=new THREE.Vector2(), focusTarget=new THREE.Vector3(), origin=new THREE.Vector3();
   const media = window.matchMedia('(prefers-reduced-motion: reduce)');
   let paused = media.matches, time = 0, orbitTime = 0, last = 0, frame = 0, disposed = false;
-  let visible = true;
+  let visible = true, covered = false;
   let distance=17, px=0,py=0,tx=0,ty=0,wide=false;
   const layout=window.matchMedia('(min-width: 900px) and (min-aspect-ratio: 6/5)');
   function aim(){
@@ -252,7 +252,7 @@ export async function mountUniverse(host, {embedded=false, onMotionChange = () =
   }
   function tick(now) {
     frame = 0;
-    if(disposed || paused || !visible || document.hidden) return;
+    if(disposed || covered || paused || !visible || document.hidden) return;
     if(last) {
       const dt=Math.min((now-last)/1000,.05);
       time+=dt;
@@ -265,7 +265,7 @@ export async function mountUniverse(host, {embedded=false, onMotionChange = () =
   function sync() {
     if(frame) cancelAnimationFrame(frame);
     frame = 0; last = 0;
-    if(!disposed && !paused && visible && !document.hidden) frame = requestAnimationFrame(tick);
+    if(!disposed && !covered && !paused && visible && !document.hidden) frame = requestAnimationFrame(tick);
     onMotionChange(paused);
   }
   const onPreference = event => {paused = event.matches; if(paused)render(true); sync();};
@@ -283,6 +283,7 @@ export async function mountUniverse(host, {embedded=false, onMotionChange = () =
   document.addEventListener('visibilitychange',sync);
   sync();
   return {
+    setCovered(value){covered=value;sync();},
     toggleMotion(){paused = !paused; if(paused)render(true); sync();},
     select,
     dispose(){

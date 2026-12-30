@@ -349,7 +349,7 @@ export default function App() {
               <span>Data & AI</span>
             </div>
           </div>
-          <UniverseHero onChat={CHAT_UI_ENABLED ? toggleMobileChat : undefined} />
+          <UniverseHero covered={menu || chat} onChat={CHAT_UI_ENABLED ? toggleMobileChat : undefined} />
         </section>
         <div className="intro-strip">
           <p>

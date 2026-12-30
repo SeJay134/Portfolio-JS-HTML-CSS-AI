@@ -7,15 +7,20 @@ const topics: Record<string, string> = {
   PYTHON: "Python", RAG: "RAG", AUTOMATION: "Automation",
 };
 
-export function UniverseHero({ onChat }: { onChat?: () => void }) {
+export function UniverseHero({ covered, onChat }: { covered: boolean; onChat?: () => void }) {
   const host = useRef<HTMLDivElement>(null);
   const scene = useRef<Universe | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "fallback">("loading");
   const [paused, setPaused] = useState(false);
   const [topic, setTopic] = useState<string | null>(null);
+  const [optIn, setOptIn] = useState(false);
+  useEffect(() => {
+    scene.current?.setCovered(covered);
+  }, [covered, state]);
   useEffect(() => {
     const node = host.current;
     if (!node) return;
+    if (!optIn && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
     let alive = true;
     async function start(element: HTMLDivElement) {
       try {
@@ -39,14 +44,16 @@ export function UniverseHero({ onChat }: { onChat?: () => void }) {
       scene.current?.dispose();
       scene.current = null;
     };
-  }, []);
+  }, [optIn]);
   const keys = topic ? routes[topic] ?? ["assistant"] : [];
   return (
     <div className="hero-visual universe-hero" role="group" aria-label="Interactive project map"
       onKeyDown={e => { if (topic && e.key === "Escape") scene.current?.select(null); }}>
       <div className="universe-stage" ref={host} aria-hidden="true">
+        {state === "loading" && <span className="quiet-core">AI</span>}
         {state === "fallback" && <img src="/images/portrait.webp" alt="" />}
       </div>
+      {state === "loading" && !optIn && <button type="button" className="load-map" onClick={() => setOptIn(true)}>Load interactive map</button>}
       {state === "ready" && <>
         <div className="universe-tools">
           <select aria-label="Explore by planet" value={topic ?? ""}

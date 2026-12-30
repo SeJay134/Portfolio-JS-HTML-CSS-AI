@@ -2508,3 +2508,22 @@ details p {
   .hero:has(.universe-hero) .hero-actions { grid-row: 5; margin-top: 6px; }
   .hero:has(.universe-hero) .mobile-hero-tagline { max-width: none; }
 }
+
+.universe-hero .load-map { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .universe-hero .load-map { display: block; margin: 0 auto 14px; }
+}
+.quiet-core {
+  position: absolute; inset: 33%; display: grid; place-items: center;
+  border-radius: 50%; border: 1px solid #c4afff;
+  font-size: clamp(2rem, 6vw, 4rem); font-weight: 700;
+  background: radial-gradient(circle at 30% 15%,#cdcaff,#6447a2 26%,#1c224a 65%,#976cd0);
+  box-shadow: 0 0 44px #956ffc77;
+}
+.quiet-core::after {
+  content: ""; position: absolute; inset: -52%; border-radius: 50%;
+  border: 1px solid #a199e266; transform: rotate(-28deg) scaleY(.72);
+  background: radial-gradient(circle at 50% 2%, #81f5de 4%, transparent 5%),
+              radial-gradient(circle at 85% 85%, #ffa372 4%, transparent 5%),
+              radial-gradient(circle at 4% 68%, #a0caff 5%, transparent 6%);
+}
