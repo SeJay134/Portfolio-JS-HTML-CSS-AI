@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import type { Ref } from "react";
 import type { SectionId } from "./Drawer";
 import { Icon } from "./Icon";
@@ -24,8 +24,24 @@ export function MobileBottomNav({
   onNavigate: () => void;
   chatButtonRef?: Ref<HTMLButtonElement>;
 }) {
+  const bar = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const node = bar.current;
+    if (!node) return;
+    let last = window.scrollY;
+    const update = () => {
+      const y = Math.max(0, window.scrollY);
+      const end = y + window.innerHeight >= document.documentElement.scrollHeight - 8;
+      if (Math.abs(y - last) < 12 && y > 60 && !end) return;
+      node.classList.toggle("nav-away", !chatOpen && !end && y > 60 && y > last);
+      last = y;
+    };
+    node.classList.remove("nav-away");
+    window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
+  }, [chatOpen]);
   return (
-    <nav className="mobile-bottom-nav" aria-label="Mobile navigation">
+    <nav ref={bar} className="mobile-bottom-nav" aria-label="Mobile navigation">
       {destinations.map(({ id, label, icon }) => {
         const selected = !chatOpen && (active === id || (id === "Projects" && (
           active === "Home" || active === "Skills"

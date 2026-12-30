@@ -30,6 +30,11 @@ export default function Chat({
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState(false);
+  useEffect(() => {
+    if (!pending) return;
+    document.body.dataset.thinking = "true";
+    return () => { delete document.body.dataset.thinking; };
+  }, [pending]);
   const [error, setError] = useState("");
   const [lastText, setLastText] = useState("");
   const [statusState, dispatchStatus] = useReducer(assistantStatusReducer, initialAssistantState);

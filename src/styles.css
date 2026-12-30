@@ -1577,7 +1577,7 @@ details p {
 .ai-network-mark-large { width: 52px; height: 52px; }
 
 @media (max-width: 600px) {
-  :root { --header: 58px; --mobile-nav-height: 76px; }
+  :root { --header: 58px; --mobile-nav-height: 62px; }
   body { padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
   html { scroll-padding-top: calc(var(--header) + 12px); }
   section { scroll-margin-top: calc(var(--header) + 12px); }
@@ -1792,6 +1792,9 @@ details p {
     background: #07152180;
     backdrop-filter: blur(2px);
   }
+  /* The preview panel also serves desktop when opened from the core. */
+}
+@media all {
   .mobile-chat-preview {
     display: flex;
     position: fixed;
@@ -1923,6 +1926,8 @@ details p {
     line-height: 1.3;
     color: var(--muted);
   }
+ }
+@media (max-width: 600px) {
   /* The fifth tab is the only mobile chat launcher. */
   .chat-launcher { display: none; }
 }
@@ -2473,42 +2478,6 @@ details p {
   margin-top: 17px;
 }
 
-/* Keep the project map isolated from the portfolio's page-level controls. */
-.hero-visual.universe-hero {
-  width: 100%; max-width: 550px; margin: auto; padding: 0;
-  isolation: isolate; overflow: hidden; border-radius: 28px;
-  background: #080b18; color: #edf2ff; box-shadow: var(--shadow);
-}
-.universe-stage {
-  position: relative; aspect-ratio: 1; width: 100%;
-  background: radial-gradient(ellipse at 52% 48%, #302955, #080b18 72%);
-}
-.universe-stage :is(canvas,img) {
-  position: absolute; inset: 0; display: block; width: 100%; height: 100%;
-  object-fit: cover; object-position: center 30%; touch-action: pan-y pinch-zoom;
-}
-.universe-tools,.universe-links {
-  display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
-  padding: 6px 12px 12px;
-}
-.universe-tools { justify-content: space-between; }
-.universe-links:empty { display: none; }
-.universe-hero :is(button,select,a) {
-  color-scheme: dark; color: #dfebff; font: inherit; font-size: .8rem;
-  background: #121932; border: 1px solid #495675; border-radius: 22px;
-  padding: 8px 13px; cursor: pointer; min-height: 44px;
-  display: inline-flex; align-items: center;
-}
-.universe-hero :is(button,select,a):is(:hover,:focus-visible) {
-  border-color: #98defc; background: #213660;
-}
-@media (max-width: 600px) {
-  .hero:has(.universe-hero) { grid-template-columns: minmax(0,1fr); }
-  .hero .universe-hero { grid-column: 1; grid-row: 4; margin: 10px auto 0; border-radius: 21px; }
-  .hero:has(.universe-hero) .hero-actions { grid-row: 5; margin-top: 6px; }
-  .hero:has(.universe-hero) .mobile-hero-tagline { max-width: none; }
-}
-
 .universe-hero .load-map { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .universe-hero .load-map { display: block; margin: 0 auto 14px; }
@@ -2526,4 +2495,106 @@ details p {
   background: radial-gradient(circle at 50% 2%, #81f5de 4%, transparent 5%),
               radial-gradient(circle at 85% 85%, #ffa372 4%, transparent 5%),
               radial-gradient(circle at 4% 68%, #a0caff 5%, transparent 6%);
+}
+
+/* Seamless Universe 0.15.0 */
+.hero-visual.universe-hero {
+  width:100%; max-width:580px; margin:auto; padding:0;
+  position:relative; isolation:isolate;
+}
+.universe-stage {
+  width:100%; aspect-ratio:1; position:relative;
+  background:radial-gradient(ellipse,#322961,#080b18 70%);
+  -webkit-mask-image:radial-gradient(ellipse closest-side,#000 77%,#000e 88%,transparent 100%);
+  mask-image:radial-gradient(ellipse closest-side,#000 77%,#000e 88%,transparent 100%);
+}
+.universe-stage :is(canvas,img) {
+  position:absolute; inset:0; display:block; width:100%; height:100%;
+  object-fit:cover; object-position:center 30%; touch-action:pan-y pinch-zoom;
+}
+.universe-stage:has(img) {mask-image:none;border-radius:35% 35% 5% 5%;overflow:hidden}
+.universe-hero::before {
+  content:""; position:absolute; inset:-12% 0 0; pointer-events:none; z-index:-1;
+  background:radial-gradient(ellipse at 50% 44%,#7967d538,transparent 69%);
+}
+.universe-tools {
+  position:absolute; top:0; right:0; left:0; display:flex; gap:4px;
+  pointer-events:none; padding:0 5px;
+}
+.universe-tools > * {pointer-events:auto}
+.planet-picker,.universe-tools button,.planet-sheet button,.universe-hero .load-map {
+  color:var(--text); background:color-mix(in srgb,var(--surface) 74%,transparent);
+  border:1px solid var(--line); border-radius:100px; min-height:44px;
+  cursor:pointer; font:inherit; font-size:.85rem;
+}
+.planet-picker,.universe-tools button {
+  position:relative; width:44px; height:44px; display:grid; place-items:center;
+  backdrop-filter:blur(10px); padding:0;
+}
+.planet-picker {margin-right:auto}
+.planet-picker select {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
+.planet-picker:focus-within,.universe-tools button:focus-visible {outline:2px solid var(--accent)}
+.universe-hero .load-map {padding:0 18px}
+.universe-hero.map-expanded {
+  position:fixed; inset:0; width:100%; height:100dvh; max-width:none; z-index:120;
+  margin:0; display:grid; place-items:center; background:#080b18;
+}
+.map-expanded .universe-stage {width:100%;height:100%;aspect-ratio:auto;-webkit-mask-image:none;mask-image:none}
+.map-expanded .universe-tools {padding:calc(10px + env(safe-area-inset-top)) 14px}
+body:has(.map-expanded),body:has(.planet-sheet[open]) {overflow:hidden}
+.planet-sheet {
+  position:fixed; inset:auto 0 0; width:min(100%,520px); max-width:100%;
+  margin:0 auto; padding:0; color:#f5f7ff; background:#10172cde;
+  border:1px solid #c3ceff45; border-radius:26px 26px 0 0;
+  backdrop-filter:blur(24px); -webkit-backdrop-filter:blur(24px);
+  max-height:62dvh; overflow:auto; overscroll-behavior:contain;
+}
+.planet-sheet::backdrop {background:#02091e45}
+.planet-sheet[open] {animation:planet-arrive .3s ease-out}
+@keyframes planet-arrive {from {transform:translateY(40px);opacity:0}}
+.planet-content {padding:0 16px calc(18px + env(safe-area-inset-bottom))}
+.planet-sheet header {
+  position:sticky; top:0; display:flex; align-items:center; justify-content:space-between;
+  padding:12px 0; background:#131b32f7; gap:8px;
+}
+.planet-sheet h2 {font-size:1.2rem;letter-spacing:-.03em}
+.planet-sheet button {padding:0 14px;white-space:nowrap;background:#273452;color:white;border-color:#7484b7}
+.planet-card {display:grid; gap:7px; background:#080f22aa; border:1px solid #b9c9ff35;
+  border-radius:15px;padding:12px; margin:6px 0 14px; color:white;text-decoration:none}
+.planet-card img {width:100%; aspect-ratio:2.35; object-fit:cover;object-position:top;border-radius:9px}
+.planet-card span {font-size:.88rem;line-height:1.45;color:#d4dcf3}
+.planet-card small {color:#9dddff}
+.planet-card:is(:hover,:focus-visible) {border-color:#98defc}
+@media(min-width:601px){
+  .mobile-chat-preview {top:auto;bottom:24px;left:auto;right:24px;width:min(414px,90vw);height:min(670px,86dvh);border-radius:24px;border:1px solid var(--line)}
+  .planet-sheet {inset:0 4vw 0 auto;margin:auto 0;max-height:82dvh;width:min(42vw,470px);border-radius:24px}
+}
+@media(max-width:600px){
+  .hero:has(.universe-hero) {
+    grid-template-columns:minmax(0,1fr);padding:14px 18px 14px;row-gap:5px;
+    background:radial-gradient(ellipse at 50% 32%,#7066e51a,transparent 68%);
+  }
+  .hero .mobile-hero-tagline {max-width:none}
+  .hero .universe-hero:not(.map-expanded) {
+    grid-column:1;grid-row:4; width:calc(100% + 36px);max-width:none;margin:0 -18px;
+  }
+  .universe-hero:not(.map-expanded) .universe-stage {
+    height:clamp(260px,calc(100svh - 310px - env(safe-area-inset-bottom)),104vw);
+    aspect-ratio:auto;
+  }
+  .universe-tools {padding:0 12px;top:5px}
+  .hero:has(.universe-hero) .hero-actions {grid-row:5;margin:0}
+  .mobile-bottom-nav {
+    padding:4px; border-radius:19px;
+    background:color-mix(in srgb,var(--surface) 85%,transparent);
+    backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
+    transition:transform .24s ease;
+  }
+  .mobile-tab {gap:2px;padding:1px;min-height:48px;border-radius:15px}
+  .mobile-ai-tab .ai-network-mark {width:29px;height:29px}
+  .mobile-bottom-nav.nav-away:not(:focus-within) {transform:translateY(calc(100% + 24px + env(safe-area-inset-bottom)))}
+}
+@media(prefers-reduced-motion:reduce){
+  .planet-sheet[open]{animation:none}
+  .mobile-bottom-nav{transition:none}
 }

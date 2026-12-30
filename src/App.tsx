@@ -198,7 +198,7 @@ export default function App() {
     setChat(false);
     requestAnimationFrame(() => {
       const mobile = window.matchMedia("(max-width: 600px)").matches;
-      (mobile ? mobileChatButton.current : chatButton.current)?.focus({ preventScroll: true });
+      (mobile ? mobileChatButton.current : chatButton.current ?? document.querySelector<HTMLElement>(".universe-tools select"))?.focus({ preventScroll: true });
     });
   }, []);
   const toggleMobileChat = useCallback(() => {
@@ -349,7 +349,7 @@ export default function App() {
               <span>Data & AI</span>
             </div>
           </div>
-          <UniverseHero covered={menu || chat} onChat={CHAT_UI_ENABLED ? toggleMobileChat : undefined} />
+          <UniverseHero covered={menu} chatOpen={chat} onChat={toggleMobileChat} />
         </section>
         <div className="intro-strip">
           <p>

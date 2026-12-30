@@ -22,5 +22,11 @@ test("project map replaces the portrait and works on small screens", async ({ pa
   await expect(map.getByRole("link")).toHaveCount(0);
   await map.getByRole("button", { name: "Pause" }).click();
   await expect(map.getByRole("button", { name: "Resume" })).toBeVisible();
+  await map.getByRole("button", { name: "Fullscreen", exact: true }).click();
+  await map.getByRole("button", { name: "Exit fullscreen" }).click();
+  await map.getByRole("combobox").selectOption("AI");
+  await expect(page.getByRole("dialog", {name:"Ask AI UI preview"})).toBeVisible();
+  await page.getByRole("button", {name:"Close chat"}).click();
+  await expect(page.getByRole("navigation", {name:"Mobile navigation"})).toBeVisible();
   expect(errors).toEqual([]);
 });
