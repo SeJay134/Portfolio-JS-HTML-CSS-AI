@@ -6,7 +6,7 @@ import { orbitPosition, framing, fitScale } from '../animations/orbit.js';
 import { createFracture } from '../fracture/fracture.js';
 import { createDeepSky } from '../environment/deepSky.js';
 import { createStars } from '../environment/stars.js';
-import { loadUniverseFont } from '../typography/label.js';
+import { createLabel, shortNames, revealLabel, loadUniverseFont } from '../typography/label.js';
 import { illuminate } from '../scene/lighting.js';
 
 export async function mountUniverse(host, {onMotionChange = () => {}, onSelectionChange = () => {}} = {}) {
@@ -70,16 +70,18 @@ export async function mountUniverse(host, {onMotionChange = () => {}, onSelectio
     new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
   system.add(wave);
   let pulseStart=-Infinity, approach=0, shift=0;
-  const labels=all.map(({spec})=>{
-    const badge=document.createElement('span');
-    badge.className='orbit-name';
-    badge.textContent=spec.name;
-    host.append(badge);
-    return badge;
-  });
-  const screen=new THREE.Vector3();
+  const sun=new THREE.PointLight(0xb2caff,20,18,2);
+  central.group.add(sun);
+  const axis=new THREE.Vector3(0,0,1);
+  const inverse=new THREE.Quaternion();
+  let activity=0;
   for(const obj of all){
     obj.focus=0;
+    const alias=shortNames[obj.spec.name];
+    if(alias){
+      obj.short=createLabel(alias,obj.spec.radius,font);
+      obj.group.add(obj.short);
+    }
     obj.labelColors=obj.label.material.map(m=>[m.color.clone(),m.emissive.clone()]);
   }
   let selected=null, down=null;
@@ -152,6 +154,11 @@ export async function mountUniverse(host, {onMotionChange = () => {}, onSelectio
     const depthFocus=d*.64;
     const units=2*depthFocus*Math.tan(camera.fov*Math.PI/360)/rect.height;
     wave.visible=false;
+    activity=focusStep(activity,document.body.dataset.thinking?1:0,paused||media.matches);
+    const flash=Math.exp(-4*(time-pulseStart));
+    const power=1+.12*Math.sin(time*1.54)+flash*1.5+activity*(.58+.25*Math.sin(time*7));
+    sun.intensity=22*power;
+    inverse.copy(camera.quaternion).invert();
     for(const obj of all){
       const p=obj===central?{x:0,y:0,z:0}:orbitPosition(obj.spec,orbitTime);
       obj.focus=focusStep(obj.focus,selected===obj.spec.name?1:0,immediate||media.matches||paused);
@@ -211,16 +218,17 @@ export async function mountUniverse(host, {onMotionChange = () => {}, onSelectio
         wave.material.color.setHex(obj.spec.color);
         wave.material.opacity=.85*(1-phase)**2;
       }
-      const badge=labels[all.indexOf(obj)];
-      const useBadge=!wide&&obj!==central&&obj.spec.name.length>=5&&obj.focus<.5;
-      obj.label.visible=!useBadge;
-      badge.hidden=!useBadge;
-      if(useBadge){
-        screen.copy(obj.group.position).multiplyScalar(zoom).project(camera);
-        const x=THREE.MathUtils.clamp((screen.x+1)*rect.width/2,44,rect.width-44);
-        badge.style.left=x+'px';
-        badge.style.top=(1-screen.y)*center+'px';
-        badge.style.opacity=1-.52*recess;
+      revealLabel(obj);
+      const u=obj.energy.material.uniforms;
+      u.detail.value=obj.focus;
+      u.power.value=power;
+      if(obj===central){
+        obj.halo.material.uniforms.strength.value*=power;
+        obj.nucleus.root.scale.setScalar(1+.02*Math.sin(time*1.54)+.04*activity);
+      }else{
+        // Transform the moving light into the rotating shell's local frame.
+        u.sunDir.value.subVectors(central.group.position,obj.group.position)
+          .applyQuaternion(inverse).applyAxisAngle(axis,-obj.energy.rotation.z).normalize();
       }
       if(obj.trail){updateTrail(obj.trail,obj.spec,orbitTime);obj.trail.material.opacity=selected ? .35+.4*obj.focus : .62;obj.orbitLine.material.opacity=selected ? .035+.22*obj.focus : .17;}
     }
@@ -279,7 +287,7 @@ export async function mountUniverse(host, {onMotionChange = () => {}, onSelectio
     dispose(){
       if(disposed) return;
       disposed = true; sync();
-      labels.forEach(el=>el.remove());
+
       sheetObserver.disconnect();
       resizeObserver.disconnect(); intersection.disconnect();
       host.removeEventListener('pointermove',pointer);host.removeEventListener('pointerleave',resetPointer);

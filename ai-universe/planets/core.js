@@ -31,7 +31,22 @@ export function createCore(radius) {
     root.add(ring);
     return ring;
   });
+  // Dipole field lines share one geometry and material.
+  const field=new THREE.Group();
+  const curve=new THREE.BufferGeometry().setFromPoints(Array.from({length:81},(_,i)=>{
+    const a=Math.PI*i/80, r=radius*1.32*Math.sin(a)**2;
+    return new THREE.Vector3(r*Math.sin(a),r*Math.cos(a),0);
+  }));
+  const glow=new THREE.LineBasicMaterial({color:0x82eaff,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
+  for(let i=0;i<8;i++){
+    const line=new THREE.Line(curve,glow);
+    line.rotation.y=i*Math.PI/4;
+    field.add(line);
+  }
+  root.add(field);
   return {root,update(t){
+    field.rotation.set(.34,t*.19,.48);
+    glow.opacity=.13+.06*Math.sin(t*2.2);
     lattice.rotation.set(.35*Math.sin(t*.27),t*.19,t*.07);
     lines.material.opacity=.10+.035*Math.sin(t*1.7);
     rings[0].rotation.z=.38+.13*Math.sin(t*.28);

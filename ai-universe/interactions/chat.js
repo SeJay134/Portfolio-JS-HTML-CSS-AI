@@ -36,6 +36,7 @@ export function setupChat(){
   }
   function clear(){
     serial++;
+    delete document.body.dataset.thinking;
     session?.destroy();session=null;
     previous=[];log.replaceChildren();input.value='';
     mode.textContent=fallback;
@@ -47,6 +48,7 @@ export function setupChat(){
     const q=raw.trim();
     if(!q)return;
     const id=++serial;
+    document.body.dataset.thinking="true";
     message(q,true);input.value='';
     const keys=matchProjects(q,previous);
     if(keys.length)previous=keys;
@@ -74,6 +76,7 @@ export function setupChat(){
       }
     }catch{session?.destroy();session=null;}
     if(id!==serial)return;
+    delete document.body.dataset.thinking;
     if(!result)mode.textContent=fallback;
     answer.textContent=result||(keys.length?'Matching GitHub projects':'Try “Python”, “RAG”, “web” or “automation”.');
     answer.append(...keys.map(projectLink));

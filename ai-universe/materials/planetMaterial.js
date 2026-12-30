@@ -16,7 +16,7 @@ export function planetMaterial(color,premium=false) {
 export function energyMaterial(color,name) {
   return new THREE.ShaderMaterial({
     side: THREE.BackSide,
-    uniforms: { exposure:{value:1}, tint: { value: new THREE.Color(color) }, time: { value: 0 } },
+    uniforms: { sunDir:{value:new THREE.Vector3(-.68,.72,.28)},power:{value:1},detail:{value:0}, exposure:{value:1}, tint: { value: new THREE.Color(color) }, time: { value: 0 } },
     vertexShader: `
       varying vec3 p;
       void main() {
@@ -25,7 +25,8 @@ export function energyMaterial(color,name) {
       }
     `,
     fragmentShader: `
-      uniform float exposure;
+      uniform float exposure, power, detail;
+      uniform vec3 sunDir;
       uniform vec3 tint;
       uniform float time;
       varying vec3 p;
@@ -50,9 +51,13 @@ float fbm(vec3 p){return .55*noise3(p)+.28*noise3(p*2.03+7.0)+.12*noise3(p*4.17-
         ${signatures[name]}
         // Reconstruct the visible hemisphere on the inner back shell.
         vec3 surface=vec3(n.xy,abs(n.z));
-        float light=smoothstep(-.42,.82,dot(surface,normalize(vec3(-.68,.72,.28))));
-        c*=.44+.73*light;
-        c+=tint*.09*light*light;
+        ${name==='AI' ? 'c*=power;' : `
+        float light=smoothstep(-.36,.87,dot(surface,sunDir));
+        float glint=pow(max(0.,dot(surface,normalize(sunDir+vec3(.001,0.,1.01)))),36.);
+        c*=.36+power*light*.98;
+        c+=power*(tint*.12*light*light+vec3(.46,.66,1.)*glint*.74);
+        `}
+        c*=.72+.28*smoothstep(.04,.33,abs(n.y));
         gl_FragColor = vec4(c*exposure,1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

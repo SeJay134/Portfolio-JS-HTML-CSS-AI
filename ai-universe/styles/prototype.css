@@ -126,4 +126,4 @@ body.inspecting{overflow:hidden}
 }
 
 .compact-view :is(.demo-copy,#motion){visibility:hidden}
-.orbit-name{position:absolute;z-index:1;pointer-events:none;transform:translate(-50%,-50%);font:700 clamp(10px,2.85vw,14px)/1.35 system-ui;color:white;text-shadow:0 1px 3px black;background:#070b1ba6;border-radius:8px;padding:1px 4px}
+
