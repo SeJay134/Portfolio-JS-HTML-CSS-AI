@@ -1,3 +1,5 @@
+import {core,planets} from './config/universe.js';
+import {swipe} from './interactions/sheet.js';
 import {sheet} from './interactions/sheet.js';
 import { routes } from './interactions/projects.js';
 import { projectLink,setupChat } from './interactions/chat.js';
@@ -21,10 +23,12 @@ function showSelection(name){
   document.querySelector('#chat').hidden=name!=='AI';
   document.querySelector('#projects').replaceChildren(...(routes[name]||[]).map(projectLink));
   if(name){
+    const tint=[core,...planets].find(p=>p.name===name).color;
+    panel.style.setProperty('--accent','#'+tint.toString(16).padStart(6,'0'));
     document.querySelector('#detail-key').textContent=name;
     document.querySelector('#detail-title').textContent=expertise[name].title;
     document.querySelector('#detail-description').textContent=expertise[name].description;
-    if(keyboard)document.querySelector(name==='AI'?'#ask input':'#close-details').focus({preventScroll:true});
+    if(keyboard)document.querySelector('#close-details').focus({preventScroll:true});
 
   }
 }
@@ -48,4 +52,22 @@ try{
 }catch(error){
   console.warn('AI Universe fallback:',error);
   status.textContent='3D preview unavailable. Expertise controls remain available.';
+}
+
+const order=choices.map(c=>c.dataset.planet);
+for(const area of [host,panel]){
+  let start;
+  area.addEventListener('touchstart',e=>{
+    start=e.touches.length===1&&!e.target.closest('input,button')?e.touches[0]:null;
+  },{passive:true});
+  area.addEventListener('touchend',e=>{
+    if(!start||!selected)return;
+    const end=e.changedTouches[0];
+    const step=swipe(end.clientX-start.clientX,end.clientY-start.clientY);
+    start=null;
+    if(step){
+      e.preventDefault();
+      choose(order[(order.indexOf(selected)+step+order.length)%order.length]);
+    }
+  },{passive:false});
 }

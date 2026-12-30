@@ -65,7 +65,19 @@ export async function mountUniverse(host, {onMotionChange = () => {}, onSelectio
     return obj;
   });
   const all=[central,...orbiters];
-  let approach=0;
+  const panel=document.querySelector('#details');
+  const wave=new THREE.Mesh(new THREE.RingGeometry(.976,1,96),
+    new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
+  system.add(wave);
+  let pulseStart=-Infinity, approach=0, shift=0;
+  const labels=all.map(({spec})=>{
+    const badge=document.createElement('span');
+    badge.className='orbit-name';
+    badge.textContent=spec.name;
+    host.append(badge);
+    return badge;
+  });
+  const screen=new THREE.Vector3();
   for(const obj of all){
     obj.focus=0;
     obj.labelColors=obj.label.material.map(m=>[m.color.clone(),m.emissive.clone()]);
@@ -97,6 +109,7 @@ export async function mountUniverse(host, {onMotionChange = () => {}, onSelectio
   function select(name){
     const next=nextSelection(selected,name);
     if(next===selected)return;
+    pulseStart=paused||media.matches?-Infinity:time;
     selected=next;onSelectionChange(selected);
     if(paused||!visible||document.hidden)render(true);
   }
@@ -125,6 +138,20 @@ export async function mountUniverse(host, {onMotionChange = () => {}, onSelectio
       zoom=Math.min(zoom,fitScale(origin.x,origin.y,origin.z+d,obj.spec.radius*1.01,d,camera.aspect,wide));
     }
     system.scale.setScalar(zoom);
+    const rect=host.getBoundingClientRect();
+    const top=rect.top+shift;
+    const edge=selected&&!wide&&panel?panel.getBoundingClientRect().top:Infinity;
+    const compact=edge<top+160;
+    const blend=THREE.MathUtils.clamp((top+160-edge)/100,0,1);
+    shift=blend*Math.max(0,top+rect.height*.5-edge*.5);
+    host.style.translate=shift?'0 -'+shift+'px':'';
+    document.body.classList.toggle('compact-view',compact);
+    const center=rect.height*.5;
+    const room=Math.min(rect.height,edge-top*(1-blend));
+    const offset=Math.max(0,center-room*.5)*(1-blend);
+    const depthFocus=d*.64;
+    const units=2*depthFocus*Math.tan(camera.fov*Math.PI/360)/rect.height;
+    wave.visible=false;
     for(const obj of all){
       const p=obj===central?{x:0,y:0,z:0}:orbitPosition(obj.spec,orbitTime);
       obj.focus=focusStep(obj.focus,selected===obj.spec.name?1:0,immediate||media.matches||paused);
@@ -149,10 +176,11 @@ export async function mountUniverse(host, {onMotionChange = () => {}, onSelectio
       // Focus position in camera space, in front of the fracture and other planets.
       const recess=Math.max(0,approach-obj.focus);
       origin.z-=recess*3.2;
-      focusTarget.set(0,0,-d*.64).applyMatrix4(camera.matrixWorld).divideScalar(zoom);
+      focusTarget.set(0,offset*units,-depthFocus).applyMatrix4(camera.matrixWorld).divideScalar(zoom);
       obj.group.position.copy(origin).lerp(focusTarget,obj.focus);
-      const focusScale= obj===central?.848:Math.min(2.1,1.12/obj.spec.radius);
-      const quiet=1-.36*recess;
+      const limit=Math.max(1,room*.36)*units/(zoom*obj.spec.radius);
+      const focusScale=Math.min(limit,obj===central?.848:Math.min(2.1,1.12/obj.spec.radius));
+      const quiet=1-.18*recess;
       obj.group.scale.setScalar(quiet+(focusScale-quiet)*obj.focus);
       updatePlanet(obj,obj===central?time*.7:time,camera);
       if(obj.packet){
@@ -161,7 +189,7 @@ export async function mountUniverse(host, {onMotionChange = () => {}, onSelectio
         obj.mesh.material.envMapIntensity=1.12+.5*depth;
         obj.halo.material.uniforms.strength.value*=1+.68*depth;
       }
-      const shade=1-.84*recess;
+      const shade=1-.68*recess;
       if(!obj.packet){
         obj.energy.material.uniforms.exposure.value=1;
         obj.mesh.material.envMapIntensity=1.12;
@@ -174,6 +202,26 @@ export async function mountUniverse(host, {onMotionChange = () => {}, onSelectio
         m.color.copy(obj.labelColors[i][0]).multiplyScalar(shade);
         m.emissive.copy(obj.labelColors[i][1]).multiplyScalar(shade);
       });
+      const phase=(time-pulseStart)/.88;
+      if(selected===obj.spec.name&&phase<1){
+        wave.visible=true;
+        wave.position.copy(obj.group.position);
+        wave.quaternion.copy(camera.quaternion);
+        wave.scale.setScalar(obj.spec.radius*obj.group.scale.x*(1+phase*1.45));
+        wave.material.color.setHex(obj.spec.color);
+        wave.material.opacity=.85*(1-phase)**2;
+      }
+      const badge=labels[all.indexOf(obj)];
+      const useBadge=!wide&&obj!==central&&obj.spec.name.length>=5&&obj.focus<.5;
+      obj.label.visible=!useBadge;
+      badge.hidden=!useBadge;
+      if(useBadge){
+        screen.copy(obj.group.position).multiplyScalar(zoom).project(camera);
+        const x=THREE.MathUtils.clamp((screen.x+1)*rect.width/2,44,rect.width-44);
+        badge.style.left=x+'px';
+        badge.style.top=(1-screen.y)*center+'px';
+        badge.style.opacity=1-.52*recess;
+      }
       if(obj.trail){updateTrail(obj.trail,obj.spec,orbitTime);obj.trail.material.opacity=selected ? .35+.4*obj.focus : .62;obj.orbitLine.material.opacity=selected ? .035+.22*obj.focus : .17;}
     }
     renderer.render(scene,camera);
@@ -218,6 +266,8 @@ export async function mountUniverse(host, {onMotionChange = () => {}, onSelectio
   host.append(renderer.domElement);
   host.classList.add('is-live');
   resizeObserver.observe(host);
+  const sheetObserver=new ResizeObserver(()=>{if(paused&&selected)render(true);});
+  if(panel)sheetObserver.observe(panel);
   intersection.observe(host);
   media.addEventListener('change',onPreference);
   layout.addEventListener('change',resize);
@@ -229,6 +279,8 @@ export async function mountUniverse(host, {onMotionChange = () => {}, onSelectio
     dispose(){
       if(disposed) return;
       disposed = true; sync();
+      labels.forEach(el=>el.remove());
+      sheetObserver.disconnect();
       resizeObserver.disconnect(); intersection.disconnect();
       host.removeEventListener('pointermove',pointer);host.removeEventListener('pointerleave',resetPointer);
       media.removeEventListener('change',onPreference);
