@@ -1,3 +1,4 @@
+import { UniverseHero } from "./components/UniverseHero";
 import React from "react";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Drawer, sections, type SectionId } from "./components/Drawer";
@@ -348,29 +349,7 @@ export default function App() {
               <span>Data & AI</span>
             </div>
           </div>
-          <div className="hero-visual">
-            <div className="orbit orbit-one" aria-hidden="true" />
-            <div className="orbit orbit-two" aria-hidden="true" />
-            <div className="portrait-frame">
-              <img
-                src="/images/portrait.webp"
-                alt="Sergei Patrushev"
-                width="640"
-                height="714"
-                fetchPriority="high"
-              />
-              <div className="portrait-caption">
-                <span>Sergei Patrushev</span>
-                <span>Always learning. Always building.</span>
-              </div>
-            </div>
-            <span className="floating-label label-top">
-              <span className="tiny-square" /> From idea to implementation
-            </span>
-            <span className="floating-label label-bottom">
-              <Icon name="spark" size={16} /> Human curiosity. Technical craft.
-            </span>
-          </div>
+          <UniverseHero onChat={CHAT_UI_ENABLED ? toggleMobileChat : undefined} />
         </section>
         <div className="intro-strip">
           <p>

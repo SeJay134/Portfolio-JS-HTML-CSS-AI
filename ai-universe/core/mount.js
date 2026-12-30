@@ -9,7 +9,7 @@ import { createStars } from '../environment/stars.js';
 import { createLabel, shortNames, revealLabel, loadUniverseFont } from '../typography/label.js';
 import { illuminate } from '../scene/lighting.js';
 
-export async function mountUniverse(host, {onMotionChange = () => {}, onSelectionChange = () => {}} = {}) {
+export async function mountUniverse(host, {embedded=false, onMotionChange = () => {}, onSelectionChange = () => {}} = {}) {
   const font = await loadUniverseFont();
   const renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
@@ -65,7 +65,7 @@ export async function mountUniverse(host, {onMotionChange = () => {}, onSelectio
     return obj;
   });
   const all=[central,...orbiters];
-  const panel=document.querySelector('#details');
+  const panel=embedded?null:document.querySelector('#details');
   const wave=new THREE.Mesh(new THREE.RingGeometry(.976,1,96),
     new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
   system.add(wave);
@@ -147,7 +147,7 @@ export async function mountUniverse(host, {onMotionChange = () => {}, onSelectio
     const blend=THREE.MathUtils.clamp((top+160-edge)/100,0,1);
     shift=blend*Math.max(0,top+rect.height*.5-edge*.5);
     host.style.translate=shift?'0 -'+shift+'px':'';
-    document.body.classList.toggle('compact-view',compact);
+    if(!embedded)document.body.classList.toggle('compact-view',compact);
     const center=rect.height*.5;
     const room=Math.min(rect.height,edge-top*(1-blend));
     const offset=Math.max(0,center-room*.5)*(1-blend);
@@ -238,7 +238,7 @@ export async function mountUniverse(host, {onMotionChange = () => {}, onSelectio
   function resize() {
     const w = Math.max(1,host.clientWidth), h = Math.max(1,host.clientHeight);
     camera.aspect = w/h;
-    wide=layout.matches;
+    wide=!embedded&&layout.matches;
     const frameFit=framing(planets,camera.aspect,wide,camera.fov);
     distance=frameFit.distance;
     camera.far=Math.max(100,distance+55);
