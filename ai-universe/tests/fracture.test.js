@@ -19,3 +19,22 @@ test('fracture outline is deterministic, encloses the center, and leaves a solid
   assert.ok(area>3.4);
   assert.ok(points.some(({inner:[x,y]},i)=>{const [ox,oy]=points[(i+40)%80].inner;return Math.hypot(x+ox,y+oy)>.15;}));
 });
+
+test('fracture shards remain behind the moving sphere envelope',async()=>{
+  const THREE=await import('three');
+  const {createFracture}=await import('../fracture/fracture.js');
+  const camera=new THREE.PerspectiveCamera(45,.8,.1,100);
+  const fracture=createFracture(camera);
+  fracture.resize(16,0,false);
+  for(const t of [0,3,9,18]){
+    fracture.update(t,.5,-.5);
+    camera.updateMatrixWorld();
+    let count=0;
+    camera.traverse(o=>{
+      if(!o.isMesh || o.isInstancedMesh || !o.material.isMeshPhysicalMaterial)return;
+      count++;
+      assert.ok(new THREE.Box3().setFromObject(o).max.z < -16-5.58*1.18);
+    });
+    assert.equal(count,10);
+  }
+});

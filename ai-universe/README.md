@@ -2,7 +2,16 @@
 
 An autonomous, client-side 3D expertise visualization for Sergei's portfolio. The approved visual direction is a cosmic system behind a fractured website surface, with iridescent planets, volumetric lettering, stars and a central AI sphere. It must feel integrated into the page, not like an embedded rectangular image or iframe.
 
-## Current status — v0.9.1 Immersive Universe
+## Current status — v0.9.2 Realistic Fracture
+
+The outer surface uses a continuous dark tint. The offset back lip and
+faceted cut reflect blue light. Branching additive cracks and ten rotating
+glass fragments sit behind the orbits. Staggered blue particle pulses travel
+from the nucleus. Orbital depth modulates interior brightness, reflections
+and halo intensity. The 0.9.1 camera and zoom limits are unchanged.
+Preview only. Mobile visual acceptance pending.
+
+## Previous status — v0.9.1 Immersive Universe
 
 The camera drifts with the scene clock. Perspective plane checks cap enlargement
 at 18% and reduce it near the frame edges. The nucleus lights the surrounding

@@ -34,16 +34,32 @@ export async function mountUniverse(host, {onMotionChange = () => {}, onSelectio
     const obj = createPlanet(spec, font, premiumGlass);
     obj.trail=createTrail(spec);
     obj.orbitLine=createOrbit(spec);
-    obj.packet=new THREE.Line(new THREE.BufferGeometry().setFromPoints(
-      Array.from({length:16},()=>new THREE.Vector3())),
-      new THREE.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.95,
-        blending:THREE.AdditiveBlending,depthWrite:false}));
-    const colors=[];
-    for(let i=0;i<16;i++){
-      const tint=new THREE.Color(spec.color).lerp(new THREE.Color(0xffffff),.52);
-      colors.push(...tint.multiplyScalar((i/15)**3).toArray());
-    }
-    obj.packet.geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+    // Soft particles form a tapered beam with a bright head on high-DPI screens.
+    const beam=new THREE.BufferGeometry();
+    beam.setAttribute('position',new THREE.BufferAttribute(new Float32Array(32*3),3));
+    beam.setAttribute('progress',new THREE.Float32BufferAttribute(
+      Array.from({length:32},(_,i)=>i/31),1));
+    obj.packet=new THREE.Points(beam,new THREE.ShaderMaterial({
+      transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+      uniforms:{pixelRatio:{value:renderer.getPixelRatio()}},
+      vertexShader:`
+        attribute float progress;
+        uniform float pixelRatio;
+        varying float intensity;
+        void main(){
+          intensity=progress*progress;
+          gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+          gl_PointSize=pixelRatio*(3.+7.*intensity);
+        }`,
+      fragmentShader:`
+        varying float intensity;
+        void main(){
+          float d=length(gl_PointCoord-.5);
+          float glow=exp(-24.*d*d);
+          vec3 rgb=mix(vec3(.05,.43,1.),vec3(.66,1.,1.),glow*intensity);
+          gl_FragColor=vec4(rgb,glow*intensity*.63);
+        }`
+    }));
     obj.packet.frustumCulled=false;
     system.add(obj.packet,obj.group,obj.orbitLine,obj.trail);
     return obj;
@@ -113,11 +129,15 @@ export async function mountUniverse(host, {onMotionChange = () => {}, onSelectio
         obj.packet.visible=!selected && obj.focus<.01 && u<.54;
         if(obj.packet.visible){
           const pos=obj.packet.geometry.attributes.position;
-          for(let i=0;i<16;i++){
-            const f=THREE.MathUtils.clamp(u/.4-(15-i)*.022,0,1);
+          for(let i=0;i<32;i++){
+            const f=THREE.MathUtils.clamp(u/.4-(31-i)*.012,0,1);
             const k=(core.radius+f*(obj.spec.orbit-core.radius-obj.spec.radius))/obj.spec.orbit;
             pos.setXYZ(i,p.x*k,p.y*k,p.z*k);
           }
+          const head=u/.4;
+          const first=Math.max(0,Math.ceil(31-head/.012));
+          const last=Math.min(31,Math.floor(31+(1-head)/.012));
+          obj.packet.geometry.setDrawRange(first,Math.max(0,last-first+1));
           pos.needsUpdate=true;
         }
       }
@@ -128,6 +148,12 @@ export async function mountUniverse(host, {onMotionChange = () => {}, onSelectio
       const quiet=selected && selected!==obj.spec.name ? .90 : 1;
       obj.group.scale.setScalar(quiet+(focusScale-quiet)*obj.focus);
       updatePlanet(obj,obj===central?time*.7:time,camera);
+      if(obj.packet){
+        const depth=THREE.MathUtils.clamp(p.z/obj.spec.orbit,-1,1)*(1-obj.focus);
+        obj.energy.material.uniforms.exposure.value=1+.46*depth;
+        obj.mesh.material.envMapIntensity=1.12+.5*depth;
+        obj.halo.material.uniforms.strength.value*=1+.68*depth;
+      }
       if(obj.trail){updateTrail(obj.trail,obj.spec,orbitTime);obj.trail.material.opacity=selected ? .35+.4*obj.focus : .62;obj.orbitLine.material.opacity=selected ? .035+.22*obj.focus : .17;}
     }
     renderer.render(scene,camera);

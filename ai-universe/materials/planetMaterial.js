@@ -16,7 +16,7 @@ export function planetMaterial(color,premium=false) {
 export function energyMaterial(color,name) {
   return new THREE.ShaderMaterial({
     side: THREE.BackSide,
-    uniforms: { tint: { value: new THREE.Color(color) }, time: { value: 0 } },
+    uniforms: { exposure:{value:1}, tint: { value: new THREE.Color(color) }, time: { value: 0 } },
     vertexShader: `
       varying vec3 p;
       void main() {
@@ -25,6 +25,7 @@ export function energyMaterial(color,name) {
       }
     `,
     fragmentShader: `
+      uniform float exposure;
       uniform vec3 tint;
       uniform float time;
       varying vec3 p;
@@ -52,7 +53,7 @@ float fbm(vec3 p){return .55*noise3(p)+.28*noise3(p*2.03+7.0)+.12*noise3(p*4.17-
         float light=smoothstep(-.42,.82,dot(surface,normalize(vec3(-.68,.72,.28))));
         c*=.44+.73*light;
         c+=tint*.09*light*light;
-        gl_FragColor = vec4(c,1.0);
+        gl_FragColor = vec4(c*exposure,1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }
