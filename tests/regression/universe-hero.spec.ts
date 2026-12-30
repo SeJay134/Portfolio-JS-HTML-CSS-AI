@@ -1,0 +1,26 @@
+import { test, expect } from "@playwright/test";
+
+test.use({ launchOptions: { args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] } });
+
+test("project map replaces the portrait and works on small screens", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "WebGL smoke check in Chromium");
+  const errors: string[] = [];
+  page.on("pageerror", error => errors.push(error.message));
+  page.on("console", message => {
+    if (message.text().includes("THREE.WebGLProgram: Shader Error")) errors.push(message.text());
+  });
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  const map = page.getByRole("group", { name: "Interactive project map" });
+  const canvas = map.locator("canvas");
+  await expect(canvas).toBeVisible({ timeout: 15000 });
+  await expect(map.locator("img")).toHaveCount(0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(async () => (await canvas.boundingBox())?.width).toBeGreaterThan(300);
+  await map.getByRole("combobox").selectOption("PYTHON");
+  await expect(map.getByRole("link", { name: /World GDP Dashboard/ })).toBeVisible();
+  await map.getByRole("button", { name: /Orbit/ }).click();
+  await expect(map.getByRole("link")).toHaveCount(0);
+  await map.getByRole("button", { name: "Pause" }).click();
+  await expect(map.getByRole("button", { name: "Resume" })).toBeVisible();
+  expect(errors).toEqual([]);
+});
