@@ -14,7 +14,7 @@ export function createLabel(name, radius, font) {
   });
   geometry.computeBoundingBox();
   const size = geometry.boundingBox.getSize(new THREE.Vector3());
-  const scale = (name === 'AI' ? .78 : 1) * Math.min(radius * 1.67 / size.x, radius * .76 / size.y);
+  const scale = (name === 'AI' ? .78 : 1) * Math.min(radius * 1.56 / size.x, radius * .76 / size.y);
   geometry.center();
   geometry.scale(scale, name.length >= 6 ? (name==='AUTOMATION' ? scale*2 : scale*1.52) : scale, scale);
   const front = new THREE.MeshStandardMaterial({
