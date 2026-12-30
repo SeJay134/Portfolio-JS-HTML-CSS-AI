@@ -151,7 +151,7 @@ export async function mountUniverse(host, {onMotionChange = () => {}, onSelectio
       origin.z-=recess*3.2;
       focusTarget.set(0,0,-d*.64).applyMatrix4(camera.matrixWorld).divideScalar(zoom);
       obj.group.position.copy(origin).lerp(focusTarget,obj.focus);
-      const focusScale= obj===central?1.06:Math.min(2.1,1.12/obj.spec.radius);
+      const focusScale= obj===central?.848:Math.min(2.1,1.12/obj.spec.radius);
       const quiet=1-.36*recess;
       obj.group.scale.setScalar(quiet+(focusScale-quiet)*obj.focus);
       updatePlanet(obj,obj===central?time*.7:time,camera);

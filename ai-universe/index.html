@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AI Universe | 0.10.0</title>
+<title>AI Universe | 0.11.0</title>
 <link rel="stylesheet" href="./styles/prototype.css">
 <script type="importmap">
 {"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}
@@ -12,13 +12,14 @@
 <body>
 <main class="universe-demo">
   <header class="demo-copy">
-    <p class="eyebrow">AI UNIVERSE / 0.10.0</p>
+    <p class="eyebrow">AI UNIVERSE / 0.11.0</p>
     <h1>Beyond the<br class="desktop-break"> interface.</h1>
     <p>Explore a planet or select AI to chat.</p>
   </header>
   <div id="scene" aria-hidden="true"><div class="fallback-core">AI</div></div>
-  <section class="demo-controls">
     <button id="motion" type="button" hidden>Pause motion</button>
+  <section class="demo-controls">
+
     <p id="status" role="status">Loading the 3D scene.</p>
     <h2>Expertise</h2>
     <p class="selection-hint">Choose a planet or a direction below.</p>
@@ -32,7 +33,8 @@
       <li><button data-planet="AUTOMATION" aria-pressed="false" aria-controls="details">Automation</button></li>
     </ul>
     <section id="details" class="details" aria-label="Selected expertise" hidden>
-      <button id="close-details" type="button" aria-label="Close expertise details">Close ×</button>
+      <div class="sheet-head"><button id="handle" type="button" aria-label="Resize panel" aria-controls="sheet-body"><span></span></button>
+      <button id="close-details" type="button" aria-label="Close expertise details">Close ×</button></div><div id="sheet-body">
       <div aria-live="polite" aria-atomic="true"><p class="detail-tag">EXPLORE / <span id="detail-key"></span></p>
       <h2 id="detail-title"></h2><p id="detail-description"></p></div>
       <div id="projects"></div>
@@ -40,8 +42,8 @@
         <small id="mode"></small>
         <div id="messages" role="log" aria-label="Conversation"></div>
         <div class="suggest"><button data-ask>Python</button><button data-ask>RAG</button><button data-ask>Web</button><button id="reset">Clear</button></div>
-        <form id="ask"><input name="question" maxlength="360" aria-label="Ask about projects" placeholder="Ask about a project…" required><button>Send</button></form>
-      </section>
+        <form id="ask"><input name="question" maxlength="300" aria-label="Ask about projects" placeholder="Ask about a project…" required><button>Send</button></form>
+      </section></div>
     </section>
   </section>
 </main>

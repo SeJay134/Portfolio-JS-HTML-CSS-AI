@@ -2,7 +2,18 @@
 
 An autonomous, client-side 3D expertise visualization for Sergei's portfolio. The approved visual direction is a cosmic system behind a fractured website surface, with iridescent planets, volumetric lettering, stars and a central AI sphere. It must feel integrated into the page, not like an embedded rectangular image or iframe.
 
-## Current status — v0.10.0 Interactive AI Universe
+## Current status — v0.11.0 Interactive Experience
+
+The mobile sheet snaps to 25%, 50% and 85% of dynamic viewport height.
+Drag the handle, tap it or use arrow keys. The desktop panel replaces the
+heading without moving the scene. Cards use local images from the portfolio.
+The standalone deployment includes the portfolio's api/chat.js, api/ready.js,
+server/authGuard.js and server/chatBridge.js alongside the static build.
+Configure NGROK_TUNNEL_ORIGIN and LOCAL_FLASK_API_KEY in server-side Vercel
+settings to enable the existing bridge. Local fallback remains available.
+No credentials are included. Device review is pending.
+
+## Previous status — v0.10.0 Interactive AI Universe
 
 Selection moves the camera forward, brings the active sphere into focus and
 dims the other bodies. Repeat selection, Close or Escape restores the view.

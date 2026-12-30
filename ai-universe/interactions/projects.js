@@ -4,15 +4,15 @@ export const projects = {
   web: ['Portfolio-JS-HTML-CSS-AI','Interactive Portfolio',
     'This portfolio combines a React and TypeScript site with a Three.js experiment in interactive navigation.'],
   api: ['Open-API-Project-JS','Open API Project',
-    'A JavaScript project working with an open API.'],
+    'Explore weather forecasts through the Open-Meteo API.'],
   gdp: ['GDP-Dashboard-Python','World GDP Dashboard',
     'A Python and Streamlit application for exploring GDP across countries.'],
   sales: ['Chocolate-Sales-Dashboard-Python','Chocolate Sales Dashboard',
     'A Python dashboard focused on chocolate sales data.'],
   pipeline: ['World_Happiness_Pipeline','World Happiness Pipeline',
     'A data pipeline for the World Happiness dataset.'],
-  scraping: ['WebScraping-and-Dashboard-Proj-Python','Web Scraping & Dashboard',
-    'A Python project combining web scraping with dashboard reporting.']
+  scraping: ['WebScraping-and-Dashboard-Proj-Python','MLB History Dashboard',
+    'Explore baseball history with a Python scraping and reporting workflow.']
 };
 export const routes={
   WEB:['web','api'], AGENTS:['assistant'], APPS:['gdp','sales'],
@@ -33,3 +33,13 @@ export function matchProjects(input,previous=[]){
   if(/more|link|github|подроб|ссыл|ещ[её]/.test(text)&&previous.length)return previous;
   return /projects?|portfolio|проект|портфолио|sergei|серге/.test(text)?['web','assistant','gdp']:[];
 }
+
+export const covers={
+ assistant:['portfolio-artwork','Python · FAISS · Ollama'],
+ web:['portfolio-artwork','React · TypeScript · Three.js'],
+ api:['weather-explorer-preview','JavaScript · Open-Meteo'],
+ sales:['chocolate','Streamlit · Pandas · Plotly'],
+ gdp:['gdp','Python · Streamlit · Pandas'],
+ pipeline:['world-happiness','Python · Prefect · ETL'],
+ scraping:['mlb-history','Selenium · SQLite · Streamlit']
+};

@@ -1,3 +1,4 @@
+import {sheet} from './interactions/sheet.js';
 import { routes } from './interactions/projects.js';
 import { projectLink,setupChat } from './interactions/chat.js';
 setupChat();
@@ -7,12 +8,15 @@ const button=document.querySelector('#motion');
 const status=document.querySelector('#status');
 const panel=document.querySelector('#details');
 const choices=[...document.querySelectorAll('[data-planet]')];
+const syncSheet=sheet(panel,close);
 let universe=null,selected=null;
 function showSelection(name){
+  const opening=!selected;
   selected=name;
   for(const choice of choices)choice.setAttribute('aria-pressed',String(choice.dataset.planet===name));
   const keyboard=document.activeElement?.matches('[data-planet]');
   panel.hidden=!name;
+  syncSheet(name,opening);
   document.querySelector('.demo-controls').classList.toggle('exploring',!!name);
   document.querySelector('#chat').hidden=name!=='AI';
   document.querySelector('#projects').replaceChildren(...(routes[name]||[]).map(projectLink));
@@ -21,11 +25,7 @@ function showSelection(name){
     document.querySelector('#detail-title').textContent=expertise[name].title;
     document.querySelector('#detail-description').textContent=expertise[name].description;
     if(keyboard)document.querySelector(name==='AI'?'#ask input':'#close-details').focus({preventScroll:true});
-    requestAnimationFrame(()=>{
-      if(selected!==name)return;
-      if(panel.getBoundingClientRect().top>innerHeight*.72)
-        panel.scrollIntoView({block:'center',behavior:'instant'});
-    });
+
   }
 }
 function choose(name){if(universe)universe.select(name);else showSelection(nextSelection(selected,name));}
