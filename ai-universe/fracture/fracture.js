@@ -30,10 +30,10 @@ function ringGeometry(outline, wall=false, solid=false) {
       put(a0,-.025,outer);put(b.outer,-.025,outer);put(b0,-.025,outer);
     }else if(wall){
       // Offset the rear lip laterally so even a front view shows the cut.
-      const lip=p=>[p[0]*.968+.009,p[1]*.968-.013];
+      const lip=p=>[p[0]*.991+.003,p[1]*.991-.004];
       const u=lip(a.inner),v=lip(b.inner);
-      put(a.inner,0,edge,.82);put(b.inner,0,edge,.82);put(v,-.42,back,.72);
-      put(a.inner,0,edge,.82);put(v,-.42,back,.72);put(u,-.42,back,.72);
+      put(a.inner,0,edge,.82);put(b.inner,0,edge,.82);put(v,-.13,back,.72);
+      put(a.inner,0,edge,.82);put(v,-.13,back,.72);put(u,-.13,back,.72);
     }else{
       const steps=[0,.12,.31,.59,1],alpha=[.48,.61,.76,.90,1];
       for(let j=0;j<steps.length-1;j++){
@@ -65,25 +65,76 @@ export function createFracture(camera){
   const face=new THREE.Mesh(ringGeometry(outline),new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,transparent:true,depthWrite:false}));
   const wall=new THREE.Mesh(ringGeometry(outline,true),new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,transparent:true,depthWrite:false}));
   const edgePoints=[];
-  for(let i=0;i<outline.length;i++)if(Math.sin(i*1.73)>.15){edgePoints.push(new THREE.Vector3(...outline[i].inner,.015),new THREE.Vector3(...outline[(i+1)%outline.length].inner,.015));}
+  for(let i=0;i<outline.length;i++)if(Math.sin(i*1.73)>.44){edgePoints.push(new THREE.Vector3(...outline[i].inner,.015),new THREE.Vector3(...outline[(i+1)%outline.length].inner,.015));}
   const edge=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(edgePoints),new THREE.LineBasicMaterial({color:0xd2f6ff,transparent:true,opacity:.76,depthWrite:false}));
   const slabs=new THREE.Mesh(ringGeometry(outline,false,true),new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}));
   layer.add(slabs,face,wall,edge);
+  // Fold independent triangular panes toward the viewer along their outer hinges.
+  const panes=[], highlights=[], shadows=[], shade=[];
+  for(let i=2;i<outline.length;i+=5+(i%3)){
+    const a=outline[i].inner,b=outline[(i+2)%outline.length].inner;
+    const lift=.42+.48*(.5+.5*Math.sin(i*3.2));
+    const u=[a[0]*1.095,a[1]*1.095,.04];
+    const v=[b[0]*1.095,b[1]*1.095,.04];
+    const tip=[a[0]*.96+(b[0]-a[0])*.31,a[1]*.96+(b[1]-a[1])*.31,lift];
+    panes.push(...u,...v,...tip);
+    highlights.push(...u,...tip,...tip,...v);
+    // Contact shadow with a feathered penumbra displaced from the key light.
+    const center=[(u[0]+v[0]+tip[0])/3+.024,(u[1]+v[1]+tip[1])/3-.032];
+    const tri=[u,v,tip];
+    for(let j=0;j<3;j++){
+      shadows.push(...center,.018);
+      for(const q of [tri[j],tri[(j+1)%3]])
+        shadows.push(center[0]+1.55*(q[0]-center[0]+.024),center[1]+1.55*(q[1]-center[1]-.032),.018);
+      shade.push(0,0,0,.96, 0,0,0,.04, 0,0,0,.04);
+    }
+  }
+  const geometry=values=>{
+    const g=new THREE.BufferGeometry();
+    g.setAttribute('position',new THREE.Float32BufferAttribute(values,3));
+    return g;
+  };
+  const folded=geometry(panes);
+  folded.computeVertexNormals();
+  const glass=new THREE.Mesh(folded,new THREE.MeshPhysicalMaterial({
+    color:0xb9d7ff,transmission:.68,thickness:.26,ior:1.48,roughness:.1,
+    clearcoat:1,side:THREE.DoubleSide,depthWrite:false,envMapIntensity:1.3
+  }));
+  glass.name='Folded glass';
+  const shadowGeometry=geometry(shadows);
+  shadowGeometry.setAttribute('color',new THREE.Float32BufferAttribute(shade,4));
+  const shadow=new THREE.Mesh(shadowGeometry,new THREE.MeshBasicMaterial({
+    vertexColors:true,side:THREE.DoubleSide,transparent:true,depthWrite:false
+  }));
+  shadow.name='Pane shadows';
+  const glints=new THREE.LineSegments(geometry(highlights),new THREE.LineBasicMaterial({
+    color:0xc4ecff,transparent:true,opacity:.49,depthWrite:false,blending:THREE.AdditiveBlending
+  }));
+  layer.add(glass,shadow,glints);
   // Angular hairline cracks extend away from the aperture into the page.
   const cracks=[];
-  for(let i=1;i<outline.length;i+=7){
-    const p=outline[i].inner, q=outline[i].outer;
-    const mid=[p[0]+(q[0]-p[0])*.18+.035*Math.sin(i),p[1]+(q[1]-p[1])*.18+.035*Math.cos(i)];
-    const end=[p[0]+(q[0]-p[0])*.83,p[1]+(q[1]-p[1])*.83];
-    const fork=[mid[0]+.075*Math.cos(i),mid[1]+.09*Math.sin(i)];
-    cracks.push(new THREE.Vector3(...mid,.025),new THREE.Vector3(...fork,.025));
-    cracks.push(new THREE.Vector3(...p,.025),new THREE.Vector3(...mid,.025),new THREE.Vector3(...mid,.025),new THREE.Vector3(...end,.025));
+  for(let i=1;i<outline.length;i+=6){
+    const [x,y]=outline[i].inner;
+    let prev=new THREE.Vector3(x,y,.035);
+    for(let j=1;j<=7;j++){
+      const t=j*.073, bend=.034*Math.sin(i*7+j*4.3)+.12*t*Math.cos(i);
+      const next=new THREE.Vector3(x*(1+t)-y*bend,y*(1+t)+x*bend,.035);
+      cracks.push(prev,next);
+      if(j===1||j===3){
+        const sign=j===1?1:-1;
+        const fork=next.clone().add(new THREE.Vector3(.05*x-sign*.067*y,.05*y+sign*.067*x,0));
+        cracks.push(next,fork,fork,fork.clone().add(new THREE.Vector3(.085*x,.085*y,0)));
+      }
+      prev=next;
+    }
   }
-  layer.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(cracks),new THREE.LineBasicMaterial({color:0x86caff,blending:THREE.AdditiveBlending,transparent:true,opacity:.62,depthWrite:false})));
+  const fissures=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(cracks),
+    new THREE.LineBasicMaterial({color:0xa7daff,blending:THREE.AdditiveBlending,transparent:true,opacity:.54,depthWrite:false}));
+  layer.add(fissures);
   const shards=new THREE.Group();camera.add(shards);
   const geometries=[0,1,2].map(makeShardGeometry);
   const materials=[0xbdeaff,0x94bdff,0xcbbdff].map(color=>
-    new THREE.MeshPhysicalMaterial({color,transparent:true,opacity:.48,
+    new THREE.MeshPhysicalMaterial({color,transmission:.76,thickness:.18,ior:1.5,
       depthWrite:false,side:THREE.DoubleSide,roughness:.08,clearcoat:1,
       metalness:.14,envMapIntensity:1.6,flatShading:true}));
   const debris=Array.from({length:10},(_,i)=>{
@@ -94,7 +145,8 @@ export function createFracture(camera){
     mesh.add(bevel);
     shards.add(mesh);
     const s=i%4===0?.48+.16*Math.sin(i):.14+.17*(.5+.5*Math.cos(i*3.7));
-    mesh.scale.setScalar(s);
+    mesh.name='Floating glass';
+    mesh.scale.setScalar(s*(i%4===0?2.3:2.7));
     return {mesh,a,i,s,rad:.965+.11*Math.sin(i*4.2),depth:2.8*Math.sin(i*2.8)+.35};
   });
   // Point particles follow the fracture edge rather than filling the text area.
@@ -104,7 +156,7 @@ export function createFracture(camera){
   const dust=new THREE.Points(dustGeo,new THREE.PointsMaterial({color:0x9fbaff,size:.024,transparent:true,opacity:.62,depthWrite:false,blending:THREE.AdditiveBlending}));
   dust.frustumCulled=false;shards.add(dust);
   const microCount=68;
-  const micro=new THREE.InstancedMesh(geometries[0],materials[1],microCount);
+  const micro=new THREE.InstancedMesh(geometries[0],new THREE.MeshStandardMaterial({color:0x9bceff,transparent:true,opacity:.38,depthWrite:false}),microCount);
   micro.instanceMatrix.setUsage(THREE.DynamicDrawUsage);micro.frustumCulled=false;shards.add(micro);
   const dummy=new THREE.Object3D();
   const edgeAt=a=>outline[Math.floor(((a%(2*Math.PI)+2*Math.PI)%(2*Math.PI))/(2*Math.PI)*outline.length)].inner;
@@ -112,13 +164,14 @@ export function createFracture(camera){
   return {
     resize(distance,offset=0,wide=false){
       // Keep even the nearest debris behind the full orbital envelope.
-      depth=distance+11;
+      depth=distance+12;
       h=depth*Math.tan(THREE.MathUtils.degToRad(camera.fov/2));w=h*camera.aspect*(wide ? .72 : 1);
       centerX=offset*.90;layer.position.set(centerX,0,-depth);layer.scale.set(w,h,1);
       layer.updateMatrix();
     },
     update(t,px,py){
-      edge.material.opacity=.64+.13*Math.sin(t*.8);
+      fissures.material.opacity=.46+.09*Math.sin(t*.63);
+      edge.material.opacity=.47+.13*Math.sin(t*.8);
       for(const d of debris){
         const {mesh,a,i,rad}=d;
         const f=rad+.065*Math.sin(t*.27+i);

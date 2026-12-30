@@ -29,9 +29,18 @@ test('fracture shards remain behind the moving sphere envelope',async()=>{
   for(const t of [0,3,9,18]){
     fracture.update(t,.5,-.5);
     camera.updateMatrixWorld();
+    const folded=camera.getObjectByName('Folded glass');
+    assert.ok(folded.material.transmission>0);
+    const pos=folded.geometry.attributes.position;
+    assert.ok(pos.count>=30);
+    for(let j=2;j<pos.count;j+=3)assert.ok(pos.getZ(j)>pos.getZ(j-1));
+    assert.equal(camera.getObjectByName('Pane shadows').geometry.attributes.position.count,pos.count*3);
     let count=0;
     camera.traverse(o=>{
       if(!o.isMesh || o.isInstancedMesh || !o.material.isMeshPhysicalMaterial)return;
+      if(o===folded)return;
+      assert.equal(o.name,'Floating glass');
+      assert.ok(o.material.transmission>0);
       count++;
       assert.ok(new THREE.Box3().setFromObject(o).max.z < -16-5.58*1.18);
     });

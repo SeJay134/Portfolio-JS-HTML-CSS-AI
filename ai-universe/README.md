@@ -2,7 +2,16 @@
 
 An autonomous, client-side 3D expertise visualization for Sergei's portfolio. The approved visual direction is a cosmic system behind a fractured website surface, with iridescent planets, volumetric lettering, stars and a central AI sphere. It must feel integrated into the page, not like an embedded rectangular image or iframe.
 
-## Current status — v0.9.2 Realistic Fracture
+## Current status — v0.9.3 Shattered Reality
+
+Thin broken edges, folded glass panes and branching highlights surround
+the aperture. Screen-space transmission and environment reflections are
+used for the panes and ten floating fragments (2.3–2.7x previous scale).
+Feathered contact shadows approximate occlusion without shadow maps.
+The camera, orbit fit, planets and particle pulses are unchanged.
+Mobile performance and visual acceptance require device review.
+
+## Previous status — v0.9.2 Realistic Fracture
 
 The outer surface uses a continuous dark tint. The offset back lip and
 faceted cut reflect blue light. Branching additive cracks and ten rotating
