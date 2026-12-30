@@ -1,6 +1,6 @@
 // Provisional capability descriptions, not claims about completed projects.
 export const expertise = {
-  AI: {title:'Portfolio assistant',description:''},
+  AI: {title:'Portfolio assistant',description:'Find a project and open its source on GitHub.'},
   WEB: {title:'Web development',description:'Responsive websites, interactive interfaces and modern front-end architecture.'},
   AGENTS: {title:'AI agents',description:'Explore the portfolio chatbot, a conversational assistant built around retrieval and a local language model.'},
   APPS: {title:'Applications',description:'Practical software experiences, application interfaces and integrations.'},
