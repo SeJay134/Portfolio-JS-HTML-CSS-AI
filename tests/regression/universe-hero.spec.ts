@@ -18,6 +18,11 @@ test("project map replaces the portrait and works on small screens", async ({ pa
   await expect.poll(async () => (await canvas.boundingBox())?.width).toBeGreaterThan(300);
   await map.getByRole("combobox").selectOption("PYTHON");
   await expect(map.getByRole("link", { name: /World GDP Dashboard/ })).toBeVisible();
+  const sheet = map.getByRole("dialog", { name: "Python projects" });
+  await expect(sheet.getByRole("link")).toHaveCount(3);
+  await expect.poll(() => sheet.locator("img").evaluateAll(images =>
+    images.every(img => (img as HTMLImageElement).naturalWidth > 0)
+  )).toBe(true);
   await map.getByRole("button", { name: /Orbit/ }).click();
   await expect(map.getByRole("link")).toHaveCount(0);
   await map.getByRole("button", { name: "Pause" }).click();

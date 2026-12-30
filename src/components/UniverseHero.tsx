@@ -98,6 +98,9 @@ export function UniverseHero({ covered, chatOpen, onChat }: { covered: boolean; 
       </div>
       {state === "loading" && !optIn && <button type="button" className="load-map" onClick={() => setOptIn(true)}>Load interactive map</button>}
       {state === "ready" && <>
+        <div className="outer-splinters" aria-hidden="true" data-still={paused || covered}>
+          <i /><i /><i /><i /><i />
+        </div>
         <div className="universe-tools">
           <label className="planet-picker">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">

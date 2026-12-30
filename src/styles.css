@@ -2598,3 +2598,26 @@ body:has(.map-expanded),body:has(.planet-sheet[open]) {overflow:hidden}
   .planet-sheet[open]{animation:none}
   .mobile-bottom-nav{transition:none}
 }
+
+/* A few facets extend past the soft mask without catching pointer events. */
+.outer-splinters {position:absolute; inset:0; pointer-events:none}
+.map-expanded .outer-splinters {display:none}
+.outer-splinters i {
+  position:absolute; width:3.3%; aspect-ratio:.67;
+  clip-path:polygon(12% 0,97% 64%,71% 60%,39% 100%,2% 49%);
+  background:linear-gradient(129deg,#b9dcff99 20%,#6566bc35 22% 52%,#d4ebffb0 54%,#6961b537 65%);
+  rotate:var(--tilt); opacity:.7;
+}
+.outer-splinters i:nth-child(1){top:21%;left:7%;--tilt:41deg}
+.outer-splinters i:nth-child(2){top:26%;left:4%;--tilt:127deg;width:1.5%}
+.outer-splinters i:nth-child(3){top:76%;right:8%;--tilt:-52deg;width:4%}
+.outer-splinters i:nth-child(4){top:82%;right:12%;--tilt:80deg;width:1.6%}
+.outer-splinters i:nth-child(5){top:92%;left:28%;--tilt:71deg;width:2%}
+@media(prefers-reduced-motion:no-preference){
+  .outer-splinters i {animation:drift-glass 8s ease-in-out infinite alternate}
+  .outer-splinters i:nth-child(even){animation-delay:-4s}
+  .outer-splinters[data-still=true] i {animation-play-state:paused}
+  body[data-thinking=true] .ai-network-mark {animation:reply-glow 1.2s ease-in-out infinite alternate}
+}
+@keyframes drift-glass {to {transform:translateY(-7px) rotate(24deg);opacity:.38}}
+@keyframes reply-glow {to {filter:drop-shadow(0 0 7px #679dff);transform:scale(1.07)}}
