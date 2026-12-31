@@ -1194,7 +1194,7 @@ details p {
   inset: 42px 12px 0;
 }
 
-/* The local-only chat launcher must be styled before its dialog is imported. */
+/* The desktop chat launcher must be styled before its dialog is imported. */
 .chat-launcher {
   position: fixed;
   bottom: max(24px, env(safe-area-inset-bottom));
@@ -2635,4 +2635,15 @@ body:has(.map-expanded),body:has(.planet-sheet[open]) {overflow:hidden}
 @media(max-width:600px){
   .planet-sheet:has(.planet-card + .planet-card){height:80dvh}
   .planet-sheet{box-shadow:0 -14px 48px #02061959}
+}
+
+@media(min-width:601px){
+  .chat-launcher.desktop-orb {
+    width:60px;height:60px;padding:0;border-radius:50%;justify-content:center;
+    background:#0e1826;color:#bceeff;border:1px solid #52caff85;
+    box-shadow:0 6px 24px #00132752,0 0 18px #29beff26;
+  }
+  .desktop-orb .ai-network-mark {width:100%;height:100%;border:0}
+  .desktop-orb:is(:hover,:focus-visible){box-shadow:0 0 22px #29beff70}
+  body:has(.mobile-chat-preview,.map-expanded) .desktop-orb {display:none}
 }

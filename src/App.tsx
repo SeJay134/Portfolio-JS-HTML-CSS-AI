@@ -1,3 +1,4 @@
+import { AiNetworkMark } from "./components/AiNetworkMark";
 import { UniverseHero } from "./components/UniverseHero";
 import React from "react";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -490,12 +491,13 @@ export default function App() {
       />
       {chat && <div className="mobile-chat-scrim" aria-hidden="true" onClick={closeChat} />}
       {!CHAT_UI_ENABLED && chat && <MobileChatPreview onClose={closeChat} />}
-      {CHAT_UI_ENABLED && chatHydrated && (
+      {chatHydrated && (
         <>
           <button
             type="button"
             ref={chatButton}
-            className="chat-launcher"
+            className="chat-launcher desktop-orb"
+            title={chat ? "Close assistant" : "Ask AI"}
             aria-expanded={chat}
             aria-label={chat ? "Close portfolio assistant" : "Open portfolio assistant"}
             onClick={() => {
@@ -506,8 +508,7 @@ export default function App() {
               }
             }}
           >
-            <Icon name={chat ? "close" : "chat"} />
-            <span>Ask about me</span>
+            {chat ? <Icon name="close" /> : <AiNetworkMark large />}
           </button>
           {chatLoaded && Chat && (
             <WidgetBoundary fallback={
