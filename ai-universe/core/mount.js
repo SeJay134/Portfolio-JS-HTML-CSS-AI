@@ -23,6 +23,8 @@ export async function mountUniverse(host, {embedded=false, onMotionChange = () =
   scene.add(camera);
   const sky = createDeepSky(camera);
   const fracture = createFracture(camera);
+  const maxRatio=renderer.getPixelRatio();
+  let elapsed=0,samples=0;
   const target = illuminate(scene, renderer);
   const system = new THREE.Group();
   const farStars=createStars(820,22,48,12345,.065);
@@ -98,6 +100,11 @@ export async function mountUniverse(host, {embedded=false, onMotionChange = () =
     camera.lookAt(0,0,0);
   }
   function pointer(event){if(event.pointerType==='touch')return;const rect=host.getBoundingClientRect();tx=(event.clientX-rect.left)/rect.width*2-1;ty=(event.clientY-rect.top)/rect.height*2-1;}
+  function tilt(event){
+    if(paused || media.matches)return;
+    [tx,ty]=event.detail;
+  }
+  host.addEventListener('orbit-tilt',tilt);
   function resetPointer(){tx=0;ty=0;}
   host.addEventListener('pointermove',pointer);host.addEventListener('pointerleave',resetPointer);
   function pick(event){
@@ -123,6 +130,7 @@ export async function mountUniverse(host, {embedded=false, onMotionChange = () =
   renderer.domElement.addEventListener('pointerup',release);
   renderer.domElement.addEventListener('pointercancel',cancel);
   renderer.domElement.addEventListener('pointermove',hover);
+  const eye=new THREE.Vector3(), hub=new THREE.Vector3();
   const render = (immediate=false) => {
     approach=focusStep(approach,selected?1:0,immediate||media.matches||paused);
     if(!paused){px+=(tx-px)*.055;py+=(ty-py)*.055;}
@@ -183,12 +191,27 @@ export async function mountUniverse(host, {embedded=false, onMotionChange = () =
       // Focus position in camera space, in front of the fracture and other planets.
       const recess=Math.max(0,approach-obj.focus);
       origin.z-=recess*3.2;
-      focusTarget.set(0,offset*units,-depthFocus).applyMatrix4(camera.matrixWorld).divideScalar(zoom);
+      const side=obj===central?0:Math.sign(p.x || 1);
+      focusTarget.set(side*rect.width*.19*units*(offset>0?blend:1),offset*units,-depthFocus).applyMatrix4(camera.matrixWorld).divideScalar(zoom);
       obj.group.position.copy(origin).lerp(focusTarget,obj.focus);
       const limit=Math.max(1,room*.36)*units/(zoom*obj.spec.radius);
       const focusScale=Math.min(limit,obj===central?.848:Math.min(2.1,1.12/obj.spec.radius));
       const quiet=1-.18*recess;
       obj.group.scale.setScalar(quiet+(focusScale-quiet)*obj.focus);
+      // Compare both apparent radii at the orbiter's depth, including on release.
+      eye.copy(obj.group.position).multiplyScalar(zoom).applyMatrix4(camera.matrixWorldInverse);
+      if(obj===central) hub.copy(eye);
+      else if(obj.focus>.001){
+        const ratio=eye.z/hub.z;
+        const dx=eye.x-hub.x*ratio, dy=eye.y-hub.y*ratio;
+        const gap=zoom*(core.radius*central.group.scale.x*ratio+obj.spec.radius*obj.group.scale.x)*1.12;
+        const length=Math.hypot(dx,dy);
+        if(length<gap){
+          eye.x=hub.x*ratio+gap*(length>1e-5?dx/length:1);
+          eye.y=hub.y*ratio+gap*(length>1e-5?dy/length:0);
+          obj.group.position.copy(eye).applyMatrix4(camera.matrixWorld).divideScalar(zoom);
+        }
+      }
       updatePlanet(obj,obj===central?time*.7:time,camera);
       if(obj.packet){
         const depth=THREE.MathUtils.clamp(p.z/obj.spec.orbit,-1,1)*(1-obj.focus);
@@ -254,6 +277,16 @@ export async function mountUniverse(host, {embedded=false, onMotionChange = () =
     frame = 0;
     if(disposed || covered || paused || !visible || document.hidden) return;
     if(last) {
+      elapsed+=now-last;
+      if(++samples>=90){
+        const avg=elapsed/samples, current=renderer.getPixelRatio();
+        const next=THREE.MathUtils.clamp(current+(avg>29?-.25:avg<19?.125:0),Math.min(1,maxRatio),maxRatio);
+        if(next!==current){
+          renderer.setPixelRatio(next);
+          for(const body of orbiters)body.packet.material.uniforms.pixelRatio.value=next;
+        }
+        elapsed=samples=0;
+      }
       const dt=Math.min((now-last)/1000,.05);
       time+=dt;
       orbitTime+=dt*(selected ? .25 : 1);
@@ -291,6 +324,7 @@ export async function mountUniverse(host, {embedded=false, onMotionChange = () =
       disposed = true; sync();
 
       sheetObserver.disconnect();
+      host.removeEventListener('orbit-tilt',tilt);
       resizeObserver.disconnect(); intersection.disconnect();
       host.removeEventListener('pointermove',pointer);host.removeEventListener('pointerleave',resetPointer);
       media.removeEventListener('change',onPreference);

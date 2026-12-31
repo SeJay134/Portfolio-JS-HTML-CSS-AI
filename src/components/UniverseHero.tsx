@@ -17,6 +17,36 @@ export function UniverseHero({ covered, chatOpen, onChat }: { covered: boolean; 
   const [state, setState] = useState<"loading" | "ready" | "fallback">("loading");
   const [paused, setPaused] = useState(false);
   const [topic, setTopic] = useState<string | null>(null);
+  const [tilt,setTilt]=useState(false);
+  const [blocked,setBlocked]=useState(false);
+  async function toggleTilt(){
+    if(tilt){setTilt(false);return;}
+    try {
+      const sensor=DeviceOrientationEvent as typeof DeviceOrientationEvent & {requestPermission?:()=>Promise<string>};
+      if(sensor.requestPermission && await sensor.requestPermission()!=="granted"){
+        setBlocked(true);
+        return;
+      }
+      setTilt(true);
+    } catch {setBlocked(true);}
+  }
+  useEffect(()=>{
+    if(!tilt || paused || covered)return;
+    const node=host.current;
+    let x:number|undefined,y:number|undefined;
+    const move=(a:number,b:number)=>node?.dispatchEvent(new CustomEvent("orbit-tilt",{detail:[a,b]}));
+    const clamp=(v:number)=>Math.max(-1,Math.min(1,v/22));
+    function orient({gamma,beta}:DeviceOrientationEvent){
+      if(gamma==null || beta==null)return;
+      x??=gamma;
+      y??=beta;
+      const angle=(screen.orientation?.angle??0)*Math.PI/180;
+      const a=gamma-x,b=beta-y;
+      move(clamp(a*Math.cos(angle)+b*Math.sin(angle)),clamp(b*Math.cos(angle)-a*Math.sin(angle)));
+    }
+    window.addEventListener("deviceorientation",orient);
+    return ()=>{window.removeEventListener("deviceorientation",orient);move(0,0);};
+  },[tilt,paused,covered]);
   const [optIn, setOptIn] = useState(false);
   useEffect(() => { openChat.current = onChat; }, [onChat]);
   useEffect(() => {
@@ -104,7 +134,7 @@ export function UniverseHero({ covered, chatOpen, onChat }: { covered: boolean; 
   const keys = topic ? routes[topic] ?? ["assistant"] : [];
   return (
     <div ref={map} className={"hero-visual universe-hero" + (expanded ? " map-expanded" : "")}
-      role="group" aria-label="Interactive project map" data-version="0.15.0">
+      role="group" aria-label="Interactive project map" data-version="0.16.0">
       <div className="universe-stage" ref={host} aria-hidden="true">
         {state === "loading" && <span className="quiet-core">AI</span>}
         {state === "fallback" && <img src="/images/portrait.webp" alt="" />}
@@ -125,6 +155,14 @@ export function UniverseHero({ covered, chatOpen, onChat }: { covered: boolean; 
               {Object.entries(topics).map(([key,label]) => <option key={key} value={key}>{label}</option>)}
             </select>
           </label>
+          {"DeviceOrientationEvent" in window && <button type="button" className="tilt-control"
+            aria-pressed={tilt} disabled={blocked||paused} onClick={toggleTilt}
+            aria-label={blocked?"Tilt permission denied":"Tilt parallax"}>
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+              <rect x="7" y="3" width="10" height="18" rx="2" transform="rotate(24 12 12)"/>
+              <path d="M3 11Q3 6 7 4M21 13Q21 18 17 20"/>
+            </svg>
+          </button>}
           <button type="button" aria-label={paused ? "Resume" : "Pause"} onClick={() => scene.current?.toggleMotion()}>
             <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
               <path d={paused ? "M5 2L18 10L5 18Z" : "M4 3h4v14H4zM12 3h4v14h-4z"} />

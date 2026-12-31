@@ -4,11 +4,12 @@ const tau=Math.PI*2;
 const rand=i=>THREE.MathUtils.euclideanModulo(Math.sin(i*78.233+4.17)*43758.5453,1);
 export function fractureOutline(count=80){
   return Array.from({length:count},(_,i)=>{
-    const a=tau*(i+.58*(rand(i)-.5))/count;
+    const a=tau*(i+ .86*(rand(i)-.5))/count;
     const x=Math.cos(a),y=Math.sin(a);
     const notch=(center,width)=>Math.max(0,1-Math.abs(Math.atan2(Math.sin(a-center),Math.cos(a-center)))/width);
     const r=.91+.06*Math.cos(3*a+.8)+.046*Math.sin(7*a)+.036*Math.cos(11*a)
-      +.115*(rand(i+81)-.5)-.165*notch(2.48,.14)-.12*notch(5.75,.08)
+      +.044*(rand(i+81)-.5)+.042*Math.sin(2*a-.6)
+      -.085*notch(1.25,.31)+.112*notch(3.18,.23)-.075*notch(4.97,.36)-.165*notch(2.48,.14)-.12*notch(5.75,.08)
       +.21*notch(.42,.12)+.17*notch(3.84,.19);
     const k=1.43/Math.max(Math.abs(x),Math.abs(y));
     return {inner:[x*r+.038,y*r*.94-.024],outer:[x*k,y*k]};
@@ -28,9 +29,9 @@ function cut(outline){
   const shell=[],facets=[];
   const strip=(list,a,b,c,d)=>list.push(...a,...b,...c,...a,...c,...d);
   const rows=outline.map(({inner:[x,y],outer},i)=>{
-    const k=.964+.033*rand(i+155);
+    const k=.949+.049*rand(i+155);
     return [[...outer,0],[x,y,0],[x*k+.009*(rand(i)-.5),y*k,-.037-.034*rand(i+16)],
-      [x*.985,y*.985,-.108],[...outer,-.108]];
+      [x*.985,y*.985,-.154],[...outer,-.154]];
   });
   rows.forEach((a,i)=>{
     const b=rows[(i+1)%rows.length];
@@ -59,7 +60,7 @@ function cracks(outline){
     }
   }
   outline.forEach(({inner:[x,y]},i)=>{
-    if(rand(231+i)>.79)branch(x,y,Math.atan2(y,x)+rand(i)-.5,.0017+.002*rand(i+71),6+Math.floor(rand(i)*6),i*14);
+    if(rand(231+i)>.69)branch(x,y,Math.atan2(y,x)+rand(i)-.5,.0017+.002*rand(i+71),3+Math.floor(rand(i+47)**2*14),i*14);
   });
   return geometry(points,alpha);
 }
@@ -91,7 +92,9 @@ export function createFracture(camera){
         centers:{value:centers},tints:{value:colors}},
       vertexShader:`
         varying vec3 N;
+        varying float cavity;
         void main(){
+          cavity=clamp(-position.z*6.49,0.,1.);
           N=normalize(normalMatrix*normal);
           gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
         }`,
@@ -101,6 +104,7 @@ export function createFracture(camera){
         uniform vec3 centers[7],tints[7];
         uniform float time,power,amount;
         varying vec3 N;
+        varying float cavity;
         void main(){
           vec2 uv=gl_FragCoord.xy/viewport;
           if(amount<.1){gl_FragColor=vec4(.055,.07,.12,amount);return;}
@@ -114,12 +118,13 @@ export function createFracture(camera){
           for(int i=0;i<7;i++){
             vec2 d=(uv-centers[i].xy)*vec2(viewport.x/viewport.y,1.);
             float dist=length(d)/max(.01,centers[i].z);
-            reflection+=tints[i]*exp(-dist*1.18)*(i==0?power:1.);
+            reflection+=tints[i]*exp(-dist*1.18)*(i==0?power*.8:1.35+1.7*exp(-dist*dist*2.));
           }
           float glint=pow(max(0.,dot(n,normalize(vec3(-.62,.58+.14*sin(time*.49),.55)))),16.);
           float streak=pow(max(0.,dot(n,normalize(vec3(.71,-.42,.49)))),26.);
           color=color*.85+vec3(.033,.046,.061)+reflection*(.26+rim)
             +vec3(.86,.94,1.)*(glint+.76*streak)*(.72+.28*power);
+          if(amount>.99) color *= 1.-.68*smoothstep(.18,.96,cavity);
           gl_FragColor=vec4(color,clamp(amount*(.47+.29*rim)+glint,.1,.92));
         }`
     });
@@ -202,7 +207,7 @@ export function createFracture(camera){
       power.value=brightness;
       planets.forEach(({group,spec},i)=>{
         group.getWorldPosition(pos).project(camera);
-        centers[i].set(.5+.5*pos.x,.5+.5*pos.y,i===0?.29:.135);
+        centers[i].set(.5+.5*pos.x,.5+.5*pos.y,i===0?.29:.12+.038*group.scale.x);
         colors[i].setHex(spec.color);
       });
       const mask=camera.layers.mask,clear=renderer.autoClear;
