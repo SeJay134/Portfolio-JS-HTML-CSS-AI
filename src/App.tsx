@@ -166,6 +166,12 @@ export default function App() {
       });
     };
 
+    // A link from a tool page loads a new document without a popstate event.
+    // Align the hydrated section before the map's visibility observer runs.
+    const initialSection = document.getElementById(window.location.hash.slice(1));
+    if (initialSection?.matches("section.section")) {
+      initialSection.scrollIntoView({ block: "start", behavior: "instant" });
+    }
     window.addEventListener("popstate", syncHashTarget);
     return () => {
       cancelAnimationFrame(frame);
