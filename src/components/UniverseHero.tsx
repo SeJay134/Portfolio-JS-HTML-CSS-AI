@@ -134,7 +134,7 @@ export function UniverseHero({ covered, chatOpen, onChat }: { covered: boolean; 
   const keys = topic ? routes[topic] ?? ["assistant"] : [];
   return (
     <div ref={map} className={"hero-visual universe-hero" + (expanded ? " map-expanded" : "")}
-      role="group" aria-label="Interactive project map" data-version="0.17.0">
+      role="group" aria-label="Interactive project map" data-version="0.17.1">
       <div className="universe-stage" ref={host} aria-hidden="true">
         {state === "loading" && <span className="quiet-core">AI</span>}
         {state === "fallback" && <img src="/images/portrait.webp" alt="" />}
