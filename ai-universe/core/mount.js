@@ -15,8 +15,14 @@ export async function mountUniverse(host, {embedded=false, onMotionChange = () =
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.12;
+  // Software rasterizers share the CPU with the DOM and input handlers.
+  const gl=renderer.getContext();
+  const info=gl.getExtension('WEBGL_debug_renderer_info');
+  const software=info && /swiftshader|llvmpipe|softpipe|software rasterizer/i.test(
+    gl.getParameter(info.UNMASKED_RENDERER_WEBGL));
+  if(software)renderer.setPixelRatio(.65);
   // Desktop uses real screen-space transmission; phones retain the cheaper glass shell.
-  const premiumGlass=window.matchMedia('(min-width: 900px) and (pointer: fine)').matches;
+  const premiumGlass=!software && window.matchMedia('(min-width: 900px) and (pointer: fine)').matches;
   renderer.transmissionResolutionScale=.65;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(45,1,.1,100);
@@ -278,6 +284,10 @@ export async function mountUniverse(host, {embedded=false, onMotionChange = () =
   function tick(now) {
     frame = 0;
     if(disposed || covered || paused || !visible || document.hidden) return;
+    if(software && last && now-last<1000/15){
+      frame=requestAnimationFrame(tick);
+      return;
+    }
     if(last) {
       elapsed+=now-last;
       if(++samples>=90){
@@ -289,7 +299,7 @@ export async function mountUniverse(host, {embedded=false, onMotionChange = () =
         }
         elapsed=samples=0;
       }
-      const dt=Math.min((now-last)/1000,.05);
+      const dt=Math.min((now-last)/1000,software?.12:.05);
       time+=dt;
       orbitTime+=dt*(selected ? .25 : 1);
     }
