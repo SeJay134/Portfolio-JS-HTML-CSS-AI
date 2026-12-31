@@ -32,7 +32,8 @@ export async function mountUniverse(host, {embedded=false, onMotionChange = () =
   scene.add(system,farStars,nearStars);
   const central = createPlanet(core, font, premiumGlass);
   system.add(central.group);
-  const orbiters = planets.map(spec => {
+  const orbiters = planets.map(source => {
+    const spec={...source,orbit:source.orbit*.92};
     const obj = createPlanet(spec, font, premiumGlass);
     obj.trail=createTrail(spec);
     obj.orbitLine=createOrbit(spec);
@@ -94,10 +95,10 @@ export async function mountUniverse(host, {embedded=false, onMotionChange = () =
   let distance=17, px=0,py=0,tx=0,ty=0,wide=false;
   const layout=window.matchMedia('(min-width: 900px) and (min-aspect-ratio: 6/5)');
   function aim(){
-    const x=.18*px+.37*Math.sin(time*.24);
-    const y=-.10*py+.23*Math.sin(time*.34);
+    const x=.48*px+.37*Math.sin(time*.24);
+    const y=-.41*py+.23*Math.sin(time*.34);
     camera.position.set(x,y,distance*(1-.16*approach));
-    camera.lookAt(0,0,0);
+    camera.lookAt(-.34*px,.29*py,0);
   }
   function pointer(event){if(event.pointerType==='touch')return;const rect=host.getBoundingClientRect();tx=(event.clientX-rect.left)/rect.width*2-1;ty=(event.clientY-rect.top)/rect.height*2-1;}
   function tilt(event){
@@ -111,6 +112,7 @@ export async function mountUniverse(host, {embedded=false, onMotionChange = () =
     const rect=renderer.domElement.getBoundingClientRect();
     pointerNDC.set((event.clientX-rect.left)/rect.width*2-1,-(event.clientY-rect.top)/rect.height*2+1);
     raycaster.setFromCamera(pointerNDC,camera);
+    if(fracture.occludes(raycaster.ray))return null;
     const hit=raycaster.intersectObjects(all.map(obj=>obj.mesh),false)[0];
     if(!hit)return null;
     return all.find(obj=>obj.mesh===hit.object)?.spec.name??null;
@@ -141,7 +143,7 @@ export async function mountUniverse(host, {embedded=false, onMotionChange = () =
     nearStars.rotation.y=time*.011+px*.026;nearStars.rotation.x=py*.022;
     camera.updateMatrixWorld();
     const d=camera.position.length();
-    let zoom=1.18;
+    let zoom=1.06;
     for(const obj of orbiters){
       const p=orbitPosition(obj.spec,orbitTime);
       origin.set(p.x,p.y,p.z).applyMatrix4(camera.matrixWorldInverse);
@@ -159,7 +161,7 @@ export async function mountUniverse(host, {embedded=false, onMotionChange = () =
     const center=rect.height*.5;
     const room=Math.min(rect.height,edge-top*(1-blend));
     const offset=Math.max(0,center-room*.5)*(1-blend);
-    const depthFocus=d*.64;
+    const depthFocus=d*.72;
     const units=2*depthFocus*Math.tan(camera.fov*Math.PI/360)/rect.height;
     wave.visible=false;
     activity=focusStep(activity,document.body.dataset.thinking?1:0,paused||media.matches);
@@ -188,7 +190,7 @@ export async function mountUniverse(host, {embedded=false, onMotionChange = () =
           pos.needsUpdate=true;
         }
       }
-      // Focus position in camera space, in front of the fracture and other planets.
+      // Focus position in camera space, behind the fixed screen and ahead of the orbit.
       const recess=Math.max(0,approach-obj.focus);
       origin.z-=recess*3.2;
       const side=obj===central?0:Math.sign(p.x || 1);
@@ -263,7 +265,7 @@ export async function mountUniverse(host, {embedded=false, onMotionChange = () =
     camera.aspect = w/h;
     wide=!embedded&&layout.matches;
     const frameFit=framing(planets,camera.aspect,wide,camera.fov);
-    distance=frameFit.distance;
+    distance=frameFit.distance*1.045;
     camera.far=Math.max(100,distance+55);
     camera.setViewOffset(w,h,w*(.5-frameFit.center),0,w,h);
     aim();

@@ -9,7 +9,7 @@ export function fractureOutline(count=80){
     const notch=(center,width)=>Math.max(0,1-Math.abs(Math.atan2(Math.sin(a-center),Math.cos(a-center)))/width);
     const r=.91+.06*Math.cos(3*a+.8)+.046*Math.sin(7*a)+.036*Math.cos(11*a)
       +.044*(rand(i+81)-.5)+.042*Math.sin(2*a-.6)
-      -.085*notch(1.25,.31)+.112*notch(3.18,.23)-.075*notch(4.97,.36)-.165*notch(2.48,.14)-.12*notch(5.75,.08)
+      -.085*notch(1.25,.31)+.112*notch(3.18,.23)-.075*notch(4.97,.36)+.107*notch(2.48,.39)-.054*notch(2.48,.11)-.12*notch(5.75,.08)
       +.21*notch(.42,.12)+.17*notch(3.84,.19);
     const k=1.43/Math.max(Math.abs(x),Math.abs(y));
     return {inner:[x*r+.038,y*r*.94-.024],outer:[x*k,y*k]};
@@ -26,18 +26,21 @@ function geometry(points,alpha){
 
 // Join both faces with a chipped bevel. Shared endpoints keep the cut watertight.
 function cut(outline){
-  const shell=[],facets=[];
+  const shell=[],facets=[],shade=[],alpha=[];
   const strip=(list,a,b,c,d)=>list.push(...a,...b,...c,...a,...c,...d);
   const rows=outline.map(({inner:[x,y],outer},i)=>{
     const k=.949+.049*rand(i+155);
     return [[...outer,0],[x,y,0],[x*k+.009*(rand(i)-.5),y*k,-.037-.034*rand(i+16)],
-      [x*.985,y*.985,-.154],[...outer,-.154]];
+      [x*.967,y*.967,-.107],[x*.958,y*.958,-.154]];
   });
   rows.forEach((a,i)=>{
     const b=rows[(i+1)%rows.length];
-    for(let j=0;j<4;j++)strip(j===0||j===3?shell:facets,a[j],b[j],b[j+1],a[j+1]);
+    for(let j=0;j<4;j++)strip(j===0?shell:facets,a[j],b[j],b[j+1],a[j+1]);
+    const fade=p=>[p[0]*.88,p[1]*.88,p[2]];
+    strip(shade,a[4],b[4],fade(b[4]),fade(a[4]));
+    alpha.push(.68,.68,0,.68,0,0);
   });
-  return [geometry(shell),geometry(facets)];
+  return [geometry(shell),geometry(facets),geometry(shade,alpha)];
 }
 
 function cracks(outline){
@@ -107,7 +110,7 @@ export function createFracture(camera){
         varying float cavity;
         void main(){
           vec2 uv=gl_FragCoord.xy/viewport;
-          if(amount<.1){gl_FragColor=vec4(.055,.07,.12,amount);return;}
+
           vec3 n=normalize(N)*(gl_FrontFacing?1.:-1.);
           float rim=pow(1.-abs(n.z),2.);
           vec2 delta=n.xy*(.011+.014*rim)*amount;
@@ -124,8 +127,16 @@ export function createFracture(camera){
           float streak=pow(max(0.,dot(n,normalize(vec3(.71,-.42,.49)))),26.);
           color=color*.85+vec3(.033,.046,.061)+reflection*(.26+rim)
             +vec3(.86,.94,1.)*(glint+.76*streak)*(.72+.28*power);
-          if(amount>.99) color *= 1.-.68*smoothstep(.18,.96,cavity);
-          gl_FragColor=vec4(color,clamp(amount*(.47+.29*rim)+glint,.1,.92));
+          if(amount>.99){
+            float lip=1.-smoothstep(.0,.3,cavity);
+            vec3 stone=vec3(.085,.119,.185)+vec3(.13,.17,.24)*lip;
+            color=mix(stone,color,.19)+reflection*(.18+.33*rim)
+              +vec3(.76,.88,1.)*(glint+.56*streak);
+            color*=1.-.62*smoothstep(.4,1.,cavity);
+            gl_FragColor=vec4(color,.98-.14*cavity);
+            return;
+          }
+          gl_FragColor=vec4(color,clamp(amount*(.47+.29*rim)+glint,.3,.60));
         }`
     });
     material.forceSinglePass=true;
@@ -135,8 +146,21 @@ export function createFracture(camera){
     const obj=new THREE.Mesh(g,m);
     obj.name=name;obj.renderOrder=order;parent.add(obj);return obj;
   }
-  const [skin,wall]=cut(outline);
-  mesh(layer,skin,glass(.053),'Glass skin',1);
+  const [skin,wall,shade]=cut(outline);
+  mesh(layer,shade,new THREE.ShaderMaterial({
+    transparent:true,side:THREE.DoubleSide,depthWrite:false,depthTest:false,
+    vertexShader:`attribute float strength; varying float a;
+      void main(){a=strength;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`varying float a;void main(){gl_FragColor=vec4(.004,.008,.025,a*a*1.45);}`
+  }),'Contact shadow',2);
+  // Seal the aperture after the entire world, including transparent labels.
+  const slab=mesh(layer,skin,new THREE.ShaderMaterial({
+    transparent:true,side:THREE.DoubleSide,depthWrite:false,depthTest:false,
+    vertexShader:`void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`void main(){gl_FragColor=vec4(.045,.066,.099,1.);}`
+  }),'Opaque screen',1);
+  const probe=new THREE.Raycaster();
+  probe.layers.set(1);
   mesh(layer,wall,glass(1),'Cut facets',2);
   mesh(layer,cracks(outline),new THREE.ShaderMaterial({
     transparent:true,side:THREE.DoubleSide,depthWrite:false,depthTest:false,
@@ -164,6 +188,10 @@ export function createFracture(camera){
   const dummy=new THREE.Object3D(),pos=new THREE.Vector3();
   let w=1,h=1,depth=3;
   return {
+    occludes(ray){
+      probe.ray.copy(ray);
+      return probe.intersectObject(slab,false).length>0;
+    },
     resize(distance,offset=0,wide=false){
       depth=Math.min(3.2,distance*.24);
       h=depth*Math.tan(camera.fov*Math.PI/360);
@@ -176,14 +204,14 @@ export function createFracture(camera){
       for(const [i,{obj,anchor:[x,y],near,size}] of chips.entries()){
         const z=near+.02*Math.sin(i+t*.32);
         const r=.99+.046*Math.cos(i+t*.19);
-        obj.position.set(w*z*(x*r+px*.12*(1-z)),h*z*(y*r-py*.12*(1-z)),-depth*z);
+        obj.position.set(w*z*(x*r+px*.026*(1-z)),h*z*(y*r-py*.026*(1-z)),-depth*z);
         obj.scale.setScalar(Math.min(w,h)*size*z);
         obj.rotation.set(i+t*.13,i*.73+t*(.08+.07*rand(i)),i*2.16-t*.06);
       }
       for(let i=0;i<positions.count;i++){
         const [x,y]=outline[(37*i+7)%outline.length].inner;
         const z=.65+.34*rand(i),r=.94+.15*rand(72+i)+.028*Math.sin(i+t*.35);
-        const X=w*z*(x*r+px*.08*(1-z)),Y=h*z*(y*r-py*.08*(1-z));
+        const X=w*z*(x*r+px*.018*(1-z)),Y=h*z*(y*r-py*.018*(1-z));
         positions.setXYZ(i,X,Y,-depth*z);
         if(i<grit.count){
           dummy.position.set(X,Y,-depth*z);
