@@ -1,3 +1,4 @@
+import { useAuth } from "./auth/AuthProvider";
 import { AiNetworkMark } from "./components/AiNetworkMark";
 import { UniverseHero } from "./components/UniverseHero";
 import React from "react";
@@ -101,6 +102,22 @@ export default function App() {
   const [menu, setMenu] = useState(false);
   const [chat, setChat] = useState(false);
   const [chatLoaded, setChatLoaded] = useState(false);
+  const { status: loginStatus } = useAuth();
+  const [returnedDraft, setReturnedDraft] = useState("");
+  useEffect(() => {
+    if (!CHAT_UI_ENABLED || loginStatus !== "authenticated") return;
+    try {
+      const key = "portfolio.chat.return.v1";
+      const raw = sessionStorage.getItem(key);
+      if (!raw) return;
+      sessionStorage.removeItem(key);
+      const saved = JSON.parse(raw);
+      if (typeof saved.text !== "string" || !(saved.until > Date.now())) return;
+      setReturnedDraft(saved.text);
+      setChatLoaded(true);
+      setChat(true);
+    } catch { /* Storage may be disabled. */ }
+  }, [loginStatus]);
   const chatHydrated = useSyncExternalStore(subscribeNoop, clientReadySnapshot, serverReadySnapshot);
   const { theme, selectTheme } = useTheme();
   const [active, setActive] = useState<(typeof sections)[number][0]>("Home");
@@ -517,7 +534,7 @@ export default function App() {
               </div>
             }>
               <Suspense fallback={<div className="widget-fallback" role="status">Opening assistant…</div>}>
-                <Chat open={chat} onClose={closeChat} onOpenMenu={openMenuFromChat} />
+                <Chat initialDraft={returnedDraft} open={chat} onClose={closeChat} onOpenMenu={openMenuFromChat} />
               </Suspense>
             </WidgetBoundary>
           )}
