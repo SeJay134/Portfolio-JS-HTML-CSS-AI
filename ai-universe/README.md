@@ -2,7 +2,17 @@
 
 An autonomous, client-side 3D expertise visualization for Sergei's portfolio. The approved visual direction is a cosmic system behind a fractured website surface, with iridescent planets, volumetric lettering, stars and a central AI sphere. It must feel integrated into the page, not like an embedded rectangular image or iframe.
 
-## Current status — v0.11.0 Interactive Experience
+## v0.17.2 — Interactive navigation integration complete
+
+The portfolio hero on `feature/ai-universe` uses the orbital menu in place of the portrait. Six planets open project collections. The central AI sphere, desktop launcher and mobile Ask AI tab open the existing portfolio assistant. Visitors can also use the topic picker, pause motion or expand the scene.
+
+[Reviewed Vercel preview](https://sergei-luna-j3aghzmh7-sergeis-projects-36bee0a3.vercel.app) · [Application commit](https://github.com/SeJay134/Portfolio-JS-HTML-CSS-AI/commit/abacd9f28768b1ac4c09e8386171e61698c74846)
+
+Vercel built the preview successfully. The owner confirmed that the assistant answered on mobile after Google sign-in. Use the reviewed URL for repeat checks because Supabase redirect permissions depend on the deployment hostname.
+
+This milestone ends at preview acceptance. Production rollout remains separate. Develop future assistant features and unrelated portfolio upgrades in dedicated branches.
+
+## Previous status — v0.11.0 Interactive Experience
 
 The mobile sheet snaps to 25%, 50% and 85% of dynamic viewport height.
 Drag the handle, tap it or use arrow keys. The desktop panel replaces the
