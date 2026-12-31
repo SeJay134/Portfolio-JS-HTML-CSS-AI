@@ -1,3 +1,5 @@
+import { useAuth } from "../auth/AuthProvider";
+import { isGoogleAuthEnabled } from "../lib/supabase";
 import React from "react";
 import "../chat.css";
 import { containModalFocus } from "../lib/dialog";
@@ -19,17 +21,42 @@ interface Message {
   sources?: Source[];
 }
 export default function Chat({
+  initialDraft = "",
   open,
   onClose,
   onOpenMenu,
 }: {
+  initialDraft?: string;
   open: boolean;
   onClose: () => void;
   onOpenMenu: () => void;
 }) {
   const [messages, setMessages] = useState<Message[]>([]);
-  const [draft, setDraft] = useState("");
+  const [draft, setDraft] = useState(initialDraft);
+  const { status, signInWithGoogle } = useAuth();
+  const needsLogin = isGoogleAuthEnabled() && status !== "authenticated";
+  const [loginNote, setLoginNote] = useState("");
+  const [connecting, setConnecting] = useState(false);
+  async function login() {
+    if (connecting || status === "loading") return;
+    setConnecting(true);
+    try {
+      sessionStorage.setItem("portfolio.chat.return.v1", JSON.stringify({
+        text: draft, until: Date.now() + 15 * 60_000
+      }));
+      await signInWithGoogle();
+    } catch {
+      setConnecting(false);
+      setLoginNote("Could not start sign-in. Check browser storage and try again.");
+      try { sessionStorage.removeItem("portfolio.chat.return.v1"); } catch { /* unavailable */ }
+    }
+  }
   const [pending, setPending] = useState(false);
+  useEffect(() => {
+    if (!pending) return;
+    document.body.dataset.thinking = "true";
+    return () => { delete document.body.dataset.thinking; };
+  }, [pending]);
   const [error, setError] = useState("");
   const [lastText, setLastText] = useState("");
   const [statusState, dispatchStatus] = useReducer(assistantStatusReducer, initialAssistantState);
@@ -53,7 +80,7 @@ export default function Chat({
     }
     sync();
     media.addEventListener("change", sync);
-    if (open) inputRef.current?.focus();
+    if (open && !window.matchMedia("(max-width: 600px)").matches) inputRef.current?.focus({preventScroll:true});
     return () => {
       media.removeEventListener("change", sync);
     };
@@ -87,13 +114,19 @@ export default function Chat({
   }, [open]);
   useEffect(() => () => controller.current?.abort(), []);
   useEffect(() => {
-    if (nearBottom.current && historyRef.current)
+    if (!messages.length && historyRef.current) historyRef.current.scrollTop = 0;
+    else if (nearBottom.current && historyRef.current)
       historyRef.current.scrollTop = historyRef.current.scrollHeight;
     else if (messages.length) setUnread(true);
   }, [messages, pending]);
   async function send(text: string, retry = false) {
     const clean = text.trim();
     if (!clean || [...clean].length > 300 || busy.current) return;
+    if (needsLogin) {
+      setDraft(clean);
+      setLoginNote("Sign in to send your question. Your draft will be here when you return.");
+      return;
+    }
     busy.current = true;
     setPending(true);
     dispatchStatus({ type: "request-start" });
@@ -168,7 +201,7 @@ export default function Chat({
         </div>
         <div>
           <h2 id="chat-title">Ask AI</h2>
-          <p aria-live="polite">{ASSISTANT_STATUS_LABELS[assistantStatus(statusState)]}</p>
+          <p aria-live="polite">{needsLogin ? (status === "loading" ? "Checking your session…" : "Sign in to ask a question") : ASSISTANT_STATUS_LABELS[assistantStatus(statusState)]}</p>
         </div>
         <button
           className="icon-button chat-menu-button"
@@ -209,8 +242,7 @@ export default function Chat({
               like to know?
             </h3>
             <p>
-              Ask about projects, skills, or experience. Answers use portfolio
-              evidence. Each question is independent. The public beta connects only when a secure AI service is available.
+              Ask about projects, skills, or experience. Each answer uses portfolio sources.
             </p>
             <div className="suggestions">
               {[
@@ -289,6 +321,7 @@ export default function Chat({
         <label htmlFor="chat-input" className="sr-only">
           Your question
         </label>
+        {needsLogin && loginNote && <small role="status">{loginNote}</small>}
         <textarea
           ref={inputRef}
           id="chat-input"
@@ -310,7 +343,11 @@ export default function Chat({
         />
         <div className="composer-actions">
           <span>{[...draft].length}/300</span>
-          {pending ? (
+          {needsLogin ? (
+            <button type="button" className="button small primary" disabled={connecting || status === "loading"} onClick={login}>
+              {connecting ? "Connecting…" : "Continue with Google"}
+            </button>
+          ) : pending ? (
             <button
               type="button"
               className="button small"

@@ -25,9 +25,21 @@ test("light and dark portfolios pass automated WCAG AA checks", async ({ page })
   }
 });
 
-test("unreleased assistant and 3D controls are absent", async ({ page }) => {
+test("the project map and assistant entry are available without legacy controls", async ({ page }) => {
   await page.goto("/");
-  await expect(page.locator(".chat-launcher, .chat-panel, canvas, .effects-toggle")).toHaveCount(0);
+  const map = page.getByRole("group", { name: "Interactive project map" });
+  await expect(map).toBeVisible();
+  await expect(map.locator("canvas, img, .load-map:visible").first()).toBeVisible({ timeout: 15000 });
+  await expect(page.locator("canvas:not(.universe-stage canvas), .chat-panel, .effects-toggle")).toHaveCount(0);
+  const launcher = page.locator(".chat-launcher");
+  await expect(launcher).toHaveCount(1);
+  await expect(launcher).toHaveAttribute("aria-expanded", "false");
+  if (await page.evaluate(() => matchMedia("(max-width: 600px)").matches)) {
+    await expect(launcher).toBeHidden();
+    await expect(page.locator(".mobile-ai-tab")).toBeVisible();
+  } else {
+    await expect(launcher).toBeVisible();
+  }
 });
 
 test("prerendered portfolio and contact work without JavaScript", async ({

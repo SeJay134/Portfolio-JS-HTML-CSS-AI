@@ -1,3 +1,6 @@
+import { useAuth } from "./auth/AuthProvider";
+import { AiNetworkMark } from "./components/AiNetworkMark";
+import { UniverseHero } from "./components/UniverseHero";
 import React from "react";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Drawer, sections, type SectionId } from "./components/Drawer";
@@ -99,6 +102,22 @@ export default function App() {
   const [menu, setMenu] = useState(false);
   const [chat, setChat] = useState(false);
   const [chatLoaded, setChatLoaded] = useState(false);
+  const { status: loginStatus } = useAuth();
+  const [returnedDraft, setReturnedDraft] = useState("");
+  useEffect(() => {
+    if (!CHAT_UI_ENABLED || loginStatus !== "authenticated") return;
+    try {
+      const key = "portfolio.chat.return.v1";
+      const raw = sessionStorage.getItem(key);
+      if (!raw) return;
+      sessionStorage.removeItem(key);
+      const saved = JSON.parse(raw);
+      if (typeof saved.text !== "string" || !(saved.until > Date.now())) return;
+      setReturnedDraft(saved.text);
+      setChatLoaded(true);
+      setChat(true);
+    } catch { /* Storage may be disabled. */ }
+  }, [loginStatus]);
   const chatHydrated = useSyncExternalStore(subscribeNoop, clientReadySnapshot, serverReadySnapshot);
   const { theme, selectTheme } = useTheme();
   const [active, setActive] = useState<(typeof sections)[number][0]>("Home");
@@ -147,6 +166,12 @@ export default function App() {
       });
     };
 
+    // A link from a tool page loads a new document without a popstate event.
+    // Align the hydrated section before the map's visibility observer runs.
+    const initialSection = document.getElementById(window.location.hash.slice(1));
+    if (initialSection?.matches("section.section")) {
+      initialSection.scrollIntoView({ block: "start", behavior: "instant" });
+    }
     window.addEventListener("popstate", syncHashTarget);
     return () => {
       cancelAnimationFrame(frame);
@@ -197,7 +222,7 @@ export default function App() {
     setChat(false);
     requestAnimationFrame(() => {
       const mobile = window.matchMedia("(max-width: 600px)").matches;
-      (mobile ? mobileChatButton.current : chatButton.current)?.focus({ preventScroll: true });
+      (mobile ? mobileChatButton.current : chatButton.current ?? document.querySelector<HTMLElement>(".universe-tools select"))?.focus({ preventScroll: true });
     });
   }, []);
   const toggleMobileChat = useCallback(() => {
@@ -348,29 +373,7 @@ export default function App() {
               <span>Data & AI</span>
             </div>
           </div>
-          <div className="hero-visual">
-            <div className="orbit orbit-one" aria-hidden="true" />
-            <div className="orbit orbit-two" aria-hidden="true" />
-            <div className="portrait-frame">
-              <img
-                src="/images/portrait.webp"
-                alt="Sergei Patrushev"
-                width="640"
-                height="714"
-                fetchPriority="high"
-              />
-              <div className="portrait-caption">
-                <span>Sergei Patrushev</span>
-                <span>Always learning. Always building.</span>
-              </div>
-            </div>
-            <span className="floating-label label-top">
-              <span className="tiny-square" /> From idea to implementation
-            </span>
-            <span className="floating-label label-bottom">
-              <Icon name="spark" size={16} /> Human curiosity. Technical craft.
-            </span>
-          </div>
+          <UniverseHero covered={menu} chatOpen={chat} onChat={toggleMobileChat} />
         </section>
         <div className="intro-strip">
           <p>
@@ -511,12 +514,13 @@ export default function App() {
       />
       {chat && <div className="mobile-chat-scrim" aria-hidden="true" onClick={closeChat} />}
       {!CHAT_UI_ENABLED && chat && <MobileChatPreview onClose={closeChat} />}
-      {CHAT_UI_ENABLED && chatHydrated && (
+      {chatHydrated && (
         <>
           <button
             type="button"
             ref={chatButton}
-            className="chat-launcher"
+            className="chat-launcher desktop-orb"
+            title={chat ? "Close assistant" : "Ask AI"}
             aria-expanded={chat}
             aria-label={chat ? "Close portfolio assistant" : "Open portfolio assistant"}
             onClick={() => {
@@ -527,8 +531,7 @@ export default function App() {
               }
             }}
           >
-            <Icon name={chat ? "close" : "chat"} />
-            <span>Ask about me</span>
+            {chat ? <Icon name="close" /> : <AiNetworkMark large />}
           </button>
           {chatLoaded && Chat && (
             <WidgetBoundary fallback={
@@ -537,7 +540,7 @@ export default function App() {
               </div>
             }>
               <Suspense fallback={<div className="widget-fallback" role="status">Opening assistant…</div>}>
-                <Chat open={chat} onClose={closeChat} onOpenMenu={openMenuFromChat} />
+                <Chat initialDraft={returnedDraft} open={chat} onClose={closeChat} onOpenMenu={openMenuFromChat} />
               </Suspense>
             </WidgetBoundary>
           )}

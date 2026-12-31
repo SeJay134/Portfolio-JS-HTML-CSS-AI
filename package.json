@@ -25,7 +25,8 @@
     "@tensorflow/tfjs": "4.22.0",
     "nsfwjs": "4.4.0",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "three": "0.179.1"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.13.0",
