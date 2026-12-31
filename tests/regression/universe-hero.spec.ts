@@ -1,9 +1,10 @@
 import { test, expect } from "@playwright/test";
 
+// Gate the Chromium-specific launch flags before Playwright creates a page.
+test.skip(({ browserName }) => browserName !== "chromium", "WebGL smoke check in Chromium");
 test.use({ launchOptions: { args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] } });
 
-test("project map replaces the portrait and works on small screens", async ({ page, browserName }) => {
-  test.skip(browserName !== "chromium", "WebGL smoke check in Chromium");
+test("project map replaces the portrait and works on small screens", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(error.message));
   page.on("console", message => {
