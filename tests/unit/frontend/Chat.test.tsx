@@ -2,6 +2,7 @@ import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { AuthProvider } from "../../../src/auth/AuthProvider";
 import Chat from "../../../src/components/Chat";
 
 const mocks = vi.hoisted(() => ({
@@ -45,7 +46,7 @@ beforeEach(() => {
 function openChat() {
   const close = vi.fn();
   const menu = vi.fn();
-  render(<Chat open onClose={close} onOpenMenu={menu} />);
+  render(<AuthProvider><Chat open onClose={close} onOpenMenu={menu} /></AuthProvider>);
   return { close, menu };
 }
 
